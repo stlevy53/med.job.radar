@@ -119,6 +119,20 @@ def deep() -> None:
         html = neogov.unwrap(text)
         print(f"  raw_starts={text[:1]!r} len={len(text)} job-item={html.count('job-item')} "
               f"job-details-link={html.count('job-details-link')}")
+        import json as _json
+        try:
+            data = _json.loads(text)
+            print("  top-level keys:", {k: type(v).__name__ for k, v in data.items()})
+            for k, v in data.items():
+                if isinstance(v, str) and len(v) > 200:
+                    print(f"  string key {k!r} head:", re.sub(r"\s+", " ", v[:600]))
+                if isinstance(v, list) and v and isinstance(v[0], dict):
+                    print(f"  list key {k!r} len={len(v)} item keys:", sorted(v[0].keys())[:30])
+                    print("   sample:", {kk: v[0][kk] for kk in list(v[0])[:12]})
+                if isinstance(v, dict):
+                    print(f"  dict key {k!r} keys:", sorted(v.keys())[:30])
+        except ValueError:
+            print("  not JSON; head:", re.sub(r"\s+", " ", text[:600]))
         for r in neogov.parse_results(text)[:10]:
             print("   ", r)
     except Exception as exc:  # noqa: BLE001

@@ -36,6 +36,11 @@ disabled_sources:
     Workday answers HTTP 429 to the first request from GitHub Actions runners
     (probes 2026-12-12, 3 tenants, minimal request counts). Workday postings
     still arrive via Adzuna and JSearch.
+  dayforce: >-
+    The portal page and its site settings load fine, but the portal's job
+    search API answers HTTP 403 to non-browser clients (probe 2026-12-12).
+    Not worked around by faking a browser. Bloodworks postings arrive via
+    Adzuna and JSearch.
 
 #: Search centers for keyword APIs (USAJobs, Adzuna, JSearch). These APIs
 #: search a city + radius, not a county, so results spill into Pierce and

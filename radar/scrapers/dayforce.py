@@ -21,7 +21,7 @@ import re
 from typing import Any, Iterable, Optional
 
 from ..employers import employers_for_ats
-from ._common import make_opening, pick_location
+from ._common import make_opening, pick_location, source_disabled
 from ._parsing import parse_city_state
 from .base import BaseScraper, register_scraper
 
@@ -118,6 +118,10 @@ class DayforceScraper(BaseScraper):
     name = "dayforce"
 
     def scrape(self) -> list[dict[str, Any]]:
+        reason = source_disabled(self.name)
+        if reason:
+            logger.info("dayforce: disabled (%s)", reason)
+            return []
         out: list[dict[str, Any]] = []
         for emp in employers_for_ats("dayforce"):
             ns = emp.ats_id
