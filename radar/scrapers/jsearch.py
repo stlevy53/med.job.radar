@@ -5,8 +5,9 @@ Requires ``JSEARCH_API_KEY`` (an OpenWeb Ninja key, sent as ``x-api-key``);
 skipped cleanly when missing. RapidAPI keys use different headers and are not
 supported. Partial listing (10 newest matches per query).
 
-Call budget: one call per track per search area (2 x 2 = 4/day, ~120/month),
-inside the free tier's 200 requests/month.
+Call budget: one call per query per search area (3 x 2 = 6/day, ~180/month),
+inside the free tier's 200 requests/month. Push runs skip this source, so
+the budget goes to the daily scan.
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ API = "https://api.openwebninja.com/jsearch/search-v2"
 TRACK_QUERIES = {
     "emt": "EMT jobs",
     "phlebotomy": "phlebotomist jobs",
+    # MA-EMT is hospital-only, so ask for hospital MA roles specifically.
+    "ma_emt": "hospital medical assistant jobs",
 }
 
 

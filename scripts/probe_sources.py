@@ -82,6 +82,13 @@ def run_sources() -> None:
         for i in items[:12]:
             print(f"  - {i['position_title']} | {i['employer_name']} | {i.get('city')}, "
                   f"{i.get('state')} | {i.get('role_type')} | {i['source_url'][:90]}")
+        import json as _json
+        ma = [i for i in items if str(_json.loads(i.get("raw_json") or "{}").get("credential", "")).startswith("MA-EMT")]
+        if ma:
+            print(f"  MA-EMT rows ({len(ma)}):")
+            for i in ma:
+                cred = _json.loads(i["raw_json"]).get("credential")
+                print(f"    * {i['position_title']} | {i['employer_name']} | {i.get('city')} | {cred}")
 
 
 def discover() -> None:
@@ -154,6 +161,15 @@ def deep() -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"  ERROR {type(exc).__name__}: {str(exc)[:200]}")
 
+def report_filtered_ma() -> None:
+    from radar.scrapers._common import FILTERED_TITLES
+
+    rows = [(k, v) for k, v in FILTERED_TITLES.items() if "MA" in k[1] or "medical assistant" in k[0].lower()]
+    print(f"\n=== medical-assistant titles filtered out ({sum(v for _, v in rows)}) ===")
+    for (title, reason), n in sorted(rows, key=lambda kv: -kv[1])[:40]:
+        print(f"  {n:>3}  {title}  [{reason}]")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--discover", action="store_true")
@@ -162,6 +178,7 @@ def main() -> None:
     if args.deep:
         deep()
     run_sources()
+    report_filtered_ma()
     if args.discover:
         discover()
 

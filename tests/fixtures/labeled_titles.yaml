@@ -56,6 +56,25 @@
 - {title: "Blood Collection Specialist, Associate", employer: Bloodworks Northwest, show: true, tracks: [phlebotomy], credential: Will train}
 - {title: "EMT/Phlebotomist", show: true, tracks: [emt, phlebotomy], credential: EMT + MA-P}
 
+# Medical assistant roles -> MA-EMT (hospital-only credential)
+- {title: "Emergency Department Medical Assistant", employer: Overlake Medical Center, show: true, tracks: [emt], credential: MA-EMT}
+- {title: "Medical Assistant - Inpatient Rehab Unit", show: true, tracks: [emt], credential: MA-EMT}
+- {title: "Medical Assistant - Rehab Medicine", employer: "Seattle Children's Hospital", show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "OBCC Medical Assistant 0.9FTE", employer: "Seattle Children's Hospital", show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "Medical Assistant", employer: Franciscan Health, show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "MA-EMT", show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "Medical Assistant (MA)- Bellevue Primary Care (36 Hours)", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Medical Assistant - RIchmond Pediatrics", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Medical Assistant Clinic", employer: Franciscan Medical Group, show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Part-Time Clinic and Surgical Center Medical Assistant", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Medical Assistant", employer: Frontier Dermatology Staff Careers, show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Medical Assistant", employer: Everett Clinic, show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Certified Medical Assistant (CMA)", show: false, reason: Certified MA (MA-C) required}
+- {title: "CMA -3 Month Contract", show: false, reason: none}
+- {title: "Lead Medical Assistant - Certified", show: false, reason: Certified MA (MA-C) required}
+- {title: "Medical Assistant Supervisor", show: false, reason: Management role}
+- {title: "Veterinary Medical Assistant", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+
 - {title: "Volunteer EMT", show: false, reason: Volunteer (unpaid)}
 - {title: "Corporate Security Agent - EMT", show: false, reason: Security role}
 - {title: "EMT Educator", show: false, reason: Teaching role}

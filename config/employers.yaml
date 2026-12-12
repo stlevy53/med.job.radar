@@ -29,7 +29,9 @@
 #: Keywords adapters send as server-side search terms (where the ATS supports
 #: it) before the role classifier makes the final call.
 search_keywords:
-  emt: ["EMT", "emergency medical technician", "ED tech", "emergency department technician", "ambulance"]
+  # "medical assistant" feeds the MA-EMT (hospital-only) roles; the role
+  # classifier drops clinic MA jobs.
+  emt: ["EMT", "emergency medical technician", "ED tech", "emergency department technician", "ambulance", "medical assistant"]
   phlebotomy: ["phlebotomist", "phlebotomy", "blood collection", "patient service technician", "specimen collector", "lab assistant", "donor center"]
 
 #: Sources switched off, with the reason. The code stays so a source can be

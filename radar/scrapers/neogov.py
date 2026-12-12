@@ -28,7 +28,7 @@ GJ_BASE = "https://www.governmentjobs.com"
 SEARCH_URL = f"{GJ_BASE}/jobs"
 
 #: One word per track keeps requests low; the title gate does the rest.
-KEYWORDS = ("EMT", "phlebotomist")
+KEYWORDS = ("EMT", "phlebotomist", "medical assistant")
 MAX_PAGES = 3
 
 

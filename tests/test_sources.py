@@ -209,9 +209,11 @@ def test_adzuna_paces_under_per_minute_cap():
 
 def test_adzuna_query_budget():
     qs = _queries()
-    # 2 what_or + 8 what_phrase with the shipped keyword config.
+    # 2 what_or + 9 what_phrase with the shipped keyword config
+    # (11 per area, 22/day: inside Adzuna's 25/min and 250/day).
     assert sum("what_or" in q for q in qs) == 2
-    assert len(qs) == 10
+    assert len(qs) == 11
+    assert {"what_phrase": "medical assistant"} in qs
 
 
 def test_adzuna_maps_fields(tmp_path, monkeypatch):
@@ -272,7 +274,7 @@ def test_jsearch_prefers_direct_link_and_budget(tmp_path, monkeypatch):
     monkeypatch.setenv("JSEARCH_API_KEY", "k")
     s, sess = _make(JSearchScraper, {"api.openwebninja.com/jsearch/search-v2": _jsearch}, tmp_path)
     ops = s.scrape()
-    assert len(sess.calls) == 4  # 2 tracks x 2 areas
+    assert len(sess.calls) == 6  # 3 queries x 2 areas
     assert {c["headers"]["x-api-key"] for c in sess.calls} == {"k"}
     assert sess.calls[0]["params"]["query"] == "EMT jobs in Seattle, WA"
     by_title = {o["position_title"]: o for o in ops}

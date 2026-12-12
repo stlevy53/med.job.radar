@@ -16,6 +16,14 @@ here re-checks every stored posting on the next build without a migration.
 WA context encoded here: drawing blood requires a DOH medical-assistant
 credential (MA-P or MA-C; an MA-R cannot do phlebotomy), so phlebotomy roles
 default to ``MA-P``. Trainee and phlebotomy-school roles are ``Will train``.
+
+Medical assistant roles go on the EMT track as ``MA-EMT``: an EMT can get
+the MA-EMT credential with no extra training (WAC 246-827-0530/0540), but it
+is valid **only in a licensed hospital** (or an ED under a hospital's
+licence). So: titles with a hospital signal are ``MA-EMT``; titles or
+employers that say clinic are excluded; anything unclear is
+``MA-EMT (check setting)``. Roles asking for a Certified MA (CMA, MA-C) are
+excluded: that is a different credential.
 """
 
 from __future__ import annotations
@@ -82,6 +90,25 @@ _EXCLUDE: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 _PARAMEDIC_RE = re.compile(r"paramedic", _I)
+
+# --------------------------------------------------------------------------- #
+# Medical assistant roles (MA-EMT)
+# --------------------------------------------------------------------------- #
+_MA_RE = re.compile(r"medical\s+assistant|\bMA[-\s]?EMT\b", _I)
+_MA_CERTIFIED_RE = re.compile(r"\bCMA\b|certified\s+medical\s+assistant|\bMA[-\s]?C\b|medical\s+assistant[\s-]+certified", _I)
+_HOSPITAL_RE = re.compile(
+    r"hospital|medical\s+center|\bmed\s+ctr\b|inpatient|emergency|\bED\b|\bER\b|\bICU\b|"
+    r"\bunit\b|surgical\s+services|perioperative|pre-?op|post-?op|\bPACU\b|trauma|acute\s+care",
+    _I,
+)
+_CLINIC_RE = re.compile(
+    r"clinic|primary\s+care|family\s+(?:medicine|practice)|pediatric|dermatolog|urgent\s+care|dental|"
+    r"chiropract|optometr|ophthalm|orthodont|fertility|podiatr|med\s*spa|aesthetic|telehealth|"
+    r"medical\s+group|physicians?\b|outpatient|specialty\s+care|vein|weight\s+loss|veterinar",
+    _I,
+)
+MA_EMT = "MA-EMT"
+MA_EMT_CHECK = "MA-EMT (check setting)"
 _TRAINING_RE = re.compile(r"trainee|phlebotomy\s+school|will\s+train|paid\s+training|apprentice", _I)
 _DRAWS_RE = re.compile(r"phlebotom|blood\s+collection|collection\s+specialist|\bMA[-\s]?P\b|patient\s+service", _I)
 
@@ -112,11 +139,16 @@ def classify(title: Optional[str], employer: Optional[str] = None) -> Role:
     if not t:
         return Role()
 
+    if re.search(r"\bMA[-\s]?EMT\b", t, re.I):
+        return _classify_ma(t, employer)
+
     tracks: list[str] = []
     if _EMT_RE.search(t):
         tracks.append("emt")
     if _PHLEB_RE.search(t):
         tracks.append("phlebotomy")
+    if not tracks and _MA_RE.search(t):
+        return _classify_ma(t, employer)
     if not tracks:
         if _PARAMEDIC_RE.search(t):
             return Role(excluded="Paramedic required")
@@ -127,6 +159,23 @@ def classify(title: Optional[str], employer: Optional[str] = None) -> Role:
             return Role(tracks=tuple(tracks), excluded=reason)
 
     return Role(tracks=tuple(tracks), credential=_credential(t, tracks, employer))
+
+
+def _classify_ma(t: str, employer: Optional[str]) -> Role:
+    """Medical assistant title with no EMT/phlebotomy signal -> MA-EMT rules."""
+
+    tracks = ("emt",)
+    for pattern, reason in _EXCLUDE:
+        if pattern.search(t):
+            return Role(tracks=tracks, excluded=reason)
+    if _MA_CERTIFIED_RE.search(t):
+        return Role(tracks=tracks, excluded="Certified MA (MA-C) required")
+    emp = employer or ""
+    if _HOSPITAL_RE.search(t) and not _CLINIC_RE.search(t):
+        return Role(tracks=tracks, credential=MA_EMT)
+    if _CLINIC_RE.search(t) or (_CLINIC_RE.search(emp) and not _HOSPITAL_RE.search(emp)):
+        return Role(tracks=tracks, excluded="Clinic MA (MA-EMT is hospital-only)")
+    return Role(tracks=tracks, credential=MA_EMT_CHECK)
 
 
 def _credential(t: str, tracks: list[str], employer: Optional[str]) -> str:

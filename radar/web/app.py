@@ -35,7 +35,10 @@ FILTER_FIELDS = ("track", "credential", "role_type", "county", "source")
 
 #: Fixed display order for the Track and Credential filters.
 TRACK_ORDER = ("emt", "phlebotomy", "both")
-CREDENTIAL_ORDER = ("EMT", "EMT or EMR", "MA-P", "EMT + MA-P", "Will train", "None listed")
+CREDENTIAL_ORDER = (
+    "EMT", "EMT or EMR", "MA-EMT", "MA-EMT (check setting)",
+    "MA-P", "EMT + MA-P", "Will train", "None listed",
+)
 
 
 def _utcnow() -> datetime:
