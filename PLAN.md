@@ -34,21 +34,30 @@ as a copy of fd.job.radar's plumbing.
 - Removed fd.job.radar's Google Analytics tag (it would have reported to the fire site's property).
 - 77 tests passing.
 
-### Phase 2: Source adapters
-One module per hiring system in `radar/scrapers/`, each registered and fed by `employers.yaml`. Order is cheapest and most reliable first:
+### Phase 2: Source adapters 🟡 built; waiting on API keys
+Every source lives in `radar/scrapers/`, is registered, and is driven by `config/employers.yaml`. Each was run against the real endpoint on a GitHub runner (`probe.yml`, triggered by pushing to a `probe/*` branch).
 
-1. **Greenhouse** (public JSON board API). First target: Interpath Laboratory.
-2. **Workable** (public JSON). First target: Northwest Ambulance (confirm account slug).
-3. **USAJobs** (official API, free key). VA Puget Sound and any other federal roles in the two counties.
-4. **Adzuna** (official API, free key, about 1,000 calls/month). The wide net: catches employers we have not listed. One query per keyword per county per day fits easily.
-5. **JSearch** (Google for Jobs via OpenWeb Ninja; free tier 200 requests/month per the vendor). This is how Indeed postings reach the dashboard: Google for Jobs indexes Indeed, LinkedIn, Glassdoor and ZipRecruiter listings, and results carry "Apply on Indeed" links. Budget: 2 tracks (EMT, phlebotomy) x 2 search centers (Seattle, Everett) = 4 requests/day, about 120/month. Results pass through the King/Snohomish gate and dedupe like any other source; direct employer feeds win ties. Source name `jsearch`, lowest dedupe priority after `adzuna`. Confirm the API host and auth header (RapidAPI vs. OpenWeb Ninja direct) before building.
-6. **Workday** (careers-site JSON endpoint). UW Medicine first, then any other health system found to be on Workday.
-7. **NEOGOV** (reuse fd.job.radar's JSON-LD approach with medical keywords). King County, Snohomish County, public hospital districts.
-8. **Dayforce**. Bloodworks Northwest. Least predictable; may need extra parsing work.
+| Source | Status | Notes |
+| --- | --- | --- |
+| Workable | ✅ live | Northwest Ambulance. Full board, multi-site jobs merged by URL. |
+| Greenhouse | ✅ live | Interpath. 17 phlebotomy postings on 2026-12-12, none in King/Snohomish that day. |
+| NEOGOV | ✅ live | GovernmentJobs site-wide search (all public agencies) by keyword + city radius. Reads the `view1` HTML in the JSON the page itself loads. |
+| USAJobs | ⏳ needs key | Built and tested; skips cleanly until `USAJOBS_API_KEY` + `USAJOBS_USER_AGENT` are set. |
+| Adzuna | ⏳ needs key | ~20 calls/day. Skips until `ADZUNA_APP_ID` + `ADZUNA_APP_KEY` are set. |
+| JSearch | ⏳ needs key | Indeed coverage via Google for Jobs, 4 calls/day. Skips until `JSEARCH_API_KEY` is set. |
+| Workday | ⛔ disabled | UW Medicine (`uw.wd5/UWHires`), Overlake, Labcorp found. Workday answers HTTP 429 to the first request from GitHub runners. |
+| Dayforce | ⛔ disabled | Bloodworks. Portal page loads; its search API answers 403 to non-browser clients. Not worked around by faking a browser. |
 
-Before each adapter: confirm the employer's ATS and ID by fetching one real posting, then set `verified: true`. Each adapter gets saved-response fixtures and tests, like fd.job.radar.
+Disabled sources are listed with reasons under `disabled_sources` in employers.yaml; delete a line to turn one back on. Their employers' postings still arrive through Adzuna/JSearch once keys exist.
 
-**Done when:** a CI scan returns real postings from at least four sources, and the scope gate's drop list shows no in-area cities.
+Also built in this phase:
+- `fetch_json` / `fetch_text` on the base scraper (headers, POST, cache never keyed on secret headers, honors short `Retry-After`).
+- **Partial-listing rule:** search APIs return only top matches, so their postings close after 14 days unseen instead of on the first miss. Full employer boards still close on the first miss.
+- Dedupe treats an unstated employment type as compatible with any.
+- First-pass title gate (`radar/roles.py`) for the two tracks; Phase 3 replaces it.
+- ATS findings recorded: Kaiser (Taleo), AMR (iCIMS), Quest (Oracle Cloud) have no public feed and rely on Adzuna/JSearch.
+
+**Done when:** a CI scan returns real in-area postings from at least four sources. Blocked on the three API keys.
 
 ### Phase 3: Role classifier
 Replace `radar/requirements.py` (EMT-only, fire-oriented) with a classifier that tags every posting with:
@@ -79,8 +88,7 @@ Build it against saved real postings so the rules are tested on actual titles.
 - **Paramedic-only roles.** Out of scope for her credentials (King County Medic One is the exception: it hires EMTs into paid paramedic training, so it stays in).
 
 ## Open questions
-- Which ATS each hospital uses (Providence Swedish, MultiCare, EvergreenHealth, Overlake, Kaiser, Seattle Children's, Virginia Mason Franciscan). Check during phase 2.
-- Whether Dayforce exposes a usable feed for Bloodworks.
-- Whether Workday's JSON endpoint behaves the same for every health system on it.
+- ATS still unknown for Providence Swedish, MultiCare, EvergreenHealth, Seattle Children's, Virginia Mason Franciscan (their careers pages block automated requests or link nothing identifiable). Covered by Adzuna/JSearch meanwhile.
+- Workday and Dayforce might work from a different host (e.g. a scheduled run on a home machine). Not pursued.
 - Indeed's current URL format for the job-type filter (older `jt=` parameter vs. newer `sc=` encoding). Test in a browser when building the buttons.
 - Plasma centers (CSL, BioLife, Grifols, Octapharma) hire phlebotomists: list them directly or rely on Adzuna?

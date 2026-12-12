@@ -19,6 +19,9 @@
 #                this ats/ats_id. A wrong ID is worse than none.
 #   notes:       Anything a maintainer needs to know.
 #
+# NEOGOV entries are informational: the neogov source searches
+# GovernmentJobs site-wide (all public agencies), not one agency at a time.
+#
 # Rule carried over from fd.job.radar: leave ats/ats_id null until confirmed.
 # Postings from employers with ats: null still arrive via the Adzuna and
 # USAJobs wide-net sources; the direct feed just makes them faster and better.

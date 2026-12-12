@@ -30,7 +30,8 @@ Adzuna / USAJobs / JSearch ────┴→ King/Snohomish gate → normalize 
 | `radar/normalize.py` | Employer-name canonicalization + cross-source dedupe | ✅ |
 | `radar/pipeline.py` | scrape → scope gate → normalize → upsert → diff → alert | ✅ |
 | `radar/scrapers/base.py` | Robots, rate limit, cache, retries, registry | ✅ |
-| `radar/scrapers/*.py` | One adapter per hiring system / API | ⏳ Phase 2 |
+| `radar/scrapers/*.py` | Workable, Greenhouse, NEOGOV, USAJobs, Adzuna, JSearch (+ Workday, Dayforce disabled) | ✅ Phase 2 |
+| `radar/roles.py` | First-pass EMT/phlebotomy title gate | ✅ (Phase 3 replaces) |
 | `radar/requirements.py` | EMT requirement label (to be replaced by Track/Credential) | ⏳ Phase 3 |
 | `radar/web/` | Flask dashboard; `scripts/build_static.py` bakes it for Pages | ✅ |
 
@@ -52,6 +53,10 @@ python scripts/run_scan.py --no-alerts --sources greenhouse,adzuna
 python scripts/serve.py                    # dashboard at http://127.0.0.1:5000
 python scripts/build_static.py             # bake site/ for GitHub Pages
 ```
+
+`python scripts/probe_sources.py --deep` runs every source against the live
+endpoints and prints counts and samples without touching the database. In CI
+it runs on any push to a `probe/*` branch (`.github/workflows/probe.yml`).
 
 `run_scan.py` flags: `--force-refresh` (bypass HTTP cache), `--sources a,b`,
 `--mark-closed/--no-mark-closed` (default on), `--no-alerts`, `--quiet`.
