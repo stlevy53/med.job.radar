@@ -4,8 +4,11 @@
 ``ats_id`` format in employers.yaml: ``"<tenant>.<wdN>/<Site>"``, e.g.
 ``overlakemedicalcenter.wd5/Overlake_External_Career_Site``.
 
-One keyword search per track keyword, paged to the end (capped). Treated as
-a partial listing because the cap can cut off very large national employers.
+One search per keyword, paged to the end (capped). Workday rate-limits
+hard (HTTP 429), so: an employer can list its own short ``keywords`` in
+employers.yaml instead of the full track lists, requests are paced 4s apart
+per host, and one employer failing never takes down the others. Treated as a
+partial listing because the cap can cut off very large national employers.
 """
 
 from __future__ import annotations
@@ -70,11 +73,23 @@ class WorkdayScraper(BaseScraper):
     name = "workday"
     complete_listing = False
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("rate_limit", 4.0)
+        super().__init__(*args, **kwargs)
+        self.employer_errors: dict[str, str] = {}
+
     def scrape(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         kw_by_track = search_keywords()
-        for emp in employers_for_ats("workday"):
-            out.extend(self._scrape_employer(emp, kw_by_track))
+        employers = employers_for_ats("workday")
+        for emp in employers:
+            try:
+                out.extend(self._scrape_employer(emp, kw_by_track))
+            except Exception as exc:  # noqa: BLE001 - isolate per employer
+                self.employer_errors[emp.name] = f"{type(exc).__name__}: {exc}"
+                logger.warning("workday/%s failed: %s", emp.ats_id, exc)
+        if employers and len(self.employer_errors) == len(employers):
+            raise RuntimeError(f"every Workday employer failed: {self.employer_errors}")
         return out
 
     def _scrape_employer(self, emp: Employer, kw_by_track: dict[str, list[str]]) -> list[dict[str, Any]]:
@@ -82,7 +97,9 @@ class WorkdayScraper(BaseScraper):
         host = f"https://{tenant}.{wd}.myworkdayjobs.com"
         api = f"{host}/wday/cxs/{tenant}/{site}/jobs"
         suffix = (emp.extra.get("search_suffix") or "").strip()
-        keywords = sorted({k for t in emp.tracks for k in kw_by_track.get(t, [])})
+        keywords = list(emp.extra.get("keywords") or []) or sorted(
+            {k for t in emp.tracks for k in kw_by_track.get(t, [])}
+        )
         seen: set[str] = set()
         out: list[dict[str, Any]] = []
         for kw in keywords:

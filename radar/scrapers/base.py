@@ -228,7 +228,12 @@ class BaseScraper(ABC):
             return True
         return parser.can_fetch(USER_AGENT, url)
 
-    def fetch_json(
+    def fetch_json(self, url: str, **kwargs: Any) -> Any:
+        """Like :meth:`fetch_text`, returning the parsed JSON body."""
+
+        return json.loads(self.fetch_text(url, **kwargs))
+
+    def fetch_text(
         self,
         url: str,
         *,
@@ -237,11 +242,12 @@ class BaseScraper(ABC):
         headers: Optional[dict[str, str]] = None,
         json_body: Optional[Any] = None,
         force_refresh: Optional[bool] = None,
-    ) -> Any:
-        """Fetch a JSON API response and return the parsed body.
+    ) -> str:
+        """Fetch with custom method/params/headers/body; return the body text.
 
         Same politeness stack as :meth:`get` (cache, robots unless
-        :attr:`official_api`, rate limit, retries). The cache key covers
+        :attr:`official_api`, rate limit, retries). A 429 with a short
+        ``Retry-After`` waits that long before retrying. The cache key covers
         method, URL, params and body but never headers, so API keys passed in
         headers are not part of any on-disk file name. Keys passed as query
         params (Adzuna) only appear inside a SHA-256 digest.
@@ -255,7 +261,7 @@ class BaseScraper(ABC):
         if not bypass:
             cached = self._read_cache(cache_key)
             if cached is not None:
-                return json.loads(cached)
+                return cached
 
         if self.respect_robots and not self.official_api and not self.can_fetch(url):
             raise PermissionError(f"robots.txt disallows fetching: {url}")
@@ -274,14 +280,16 @@ class BaseScraper(ABC):
                 json=json_body, timeout=self.timeout,
             )
             if resp.status_code in RETRYABLE_STATUS:
+                retry_after = (getattr(resp, "headers", None) or {}).get("Retry-After", "")
+                if resp.status_code == 429 and str(retry_after).isdigit() and int(retry_after) <= 60:
+                    time.sleep(int(retry_after))
                 raise TransientHTTPError(f"{resp.status_code} for {urlparse(url).netloc}")
             resp.raise_for_status()
             return resp.text
 
         text = retryer(_call)
-        data = json.loads(text)
         self._write_cache(cache_key, text)
-        return data
+        return text
 
     # ---- robots.txt ---------------------------------------------------- #
     def _get_robots(self, url: str) -> Optional[RobotFileParser]:

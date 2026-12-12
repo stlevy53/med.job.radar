@@ -1,10 +1,11 @@
 """NEOGOV / GovernmentJobs agency boards (public pages, no key).
 
 ``ats_id`` is the agency slug from ``governmentjobs.com/careers/<slug>``.
-Searches each agency once per track keyword and reads the schema.org
-``JobPosting`` JSON-LD when present, else the server-rendered job links
-(same approach as fd.job.radar). The employer entry's ``county`` (extra
-field) is applied when a posting gives no city.
+The public careers page renders its job list in the browser, so this calls
+the same list endpoint the page loads (``/careers/home/index`` with an
+``X-Requested-With`` header), which returns an HTML fragment of job links.
+Searches each agency once per keyword. The employer entry's ``county``
+(extra field) is applied when a posting gives no city.
 """
 
 from __future__ import annotations
@@ -23,8 +24,17 @@ logger = logging.getLogger(__name__)
 GJ_BASE = "https://www.governmentjobs.com"
 
 
+LIST_URL = f"{GJ_BASE}/careers/home/index"
+
+
 def search_url(slug: str, keyword: str) -> str:
+    """Human-facing search page (used as the page URL for relative links)."""
+
     return f"{GJ_BASE}/careers/{slug}?keywords={quote_plus(keyword)}"
+
+
+def list_params(slug: str, keyword: str) -> dict[str, str]:
+    return {"agency": slug, "keywords": keyword, "sort": "PostingDate", "isDescendingSort": "true"}
 
 
 def _locality(jp: dict[str, Any]) -> Optional[str]:
@@ -81,9 +91,17 @@ class NeogovScraper(BaseScraper):
         for emp in employers_for_ats("neogov"):
             county = emp.extra.get("county")
             seen: set[str] = set()
-            for kw in sorted({k for t in emp.tracks for k in kw_by_track.get(t, [])}):
+            keywords = list(emp.extra.get("keywords") or []) or sorted(
+                {k for t in emp.tracks for k in kw_by_track.get(t, [])}
+            )
+            for kw in keywords:
+                html = self.fetch_text(
+                    LIST_URL,
+                    params=list_params(emp.ats_id or "", kw),
+                    headers={"X-Requested-With": "XMLHttpRequest"},
+                )
                 url = search_url(emp.ats_id or "", kw)
-                for op in parse_page(self.get(url), page_url=url, employer=emp.name, county=county):
+                for op in parse_page(html, page_url=url, employer=emp.name, county=county):
                     if op["source_url"] not in seen:
                         seen.add(op["source_url"])
                         out.append(op)

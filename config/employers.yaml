@@ -104,9 +104,11 @@ employers:
     ats_id: labcorp.wd1/External
     verified: false
     search_suffix: Washington
+    keywords: ["phlebotomist", "patient service technician"]
     notes: >-
       Nationwide board, so searches add "Washington" to stay inside the
-      result cap. Patient service centers in both counties.
+      result cap. Rate-limits hard (429 on first probe). Patient service
+      centers in both counties.
 
   - name: Quest Diagnostics
     kind: lab
@@ -123,13 +125,15 @@ employers:
   - name: UW Medicine
     kind: hospital
     tracks: [emt, phlebotomy]
-    careers_url: https://www.uwmedicine.org/jobs
+    careers_url: https://uw.wd5.myworkdayjobs.com/UWHires
     ats: workday
-    ats_id: null
+    ats_id: uw.wd5/UWHires
     verified: false
+    keywords: ["phlebotomist", "EMT", "emergency department technician", "patient service technician"]
     notes: >-
-      Harborview, UWMC Montlake + Northwest, Valley Medical Center. Uses
-      Workday Recruiting; tenant/site id still to be confirmed.
+      Harborview, UWMC Montlake + Northwest, Valley Medical Center. Site
+      UWHires found by probe 2026-12-12 (6 phlebotomist matches). Covers all
+      UW staff jobs, so keep the keyword list short.
 
   - name: Providence Swedish
     kind: hospital
@@ -165,6 +169,7 @@ employers:
     ats: workday
     ats_id: overlakemedicalcenter.wd5/Overlake_External_Career_Site
     verified: false
+    keywords: ["EMT", "emergency department technician", "phlebotomist"]
     notes: Bellevue.
 
   - name: Kaiser Permanente Washington

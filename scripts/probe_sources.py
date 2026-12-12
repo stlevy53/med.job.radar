@@ -100,11 +100,7 @@ def discover() -> None:
             print(f"ERROR {type(exc).__name__}: {str(exc)[:200]}")
 
 
-UW_SITE_GUESSES = ["UWHires", "UW", "uw", "External", "UW_External", "UWMedicine", "UW_Medicine",
-                   "UWCareers", "uw_careers", "UWJobs", "Careers"]
 DAYFORCE_URLS = [
-    "https://us241.dayforcehcm.com/CandidatePortal/en-US/bloodworks/",
-    "https://usr58.dayforcehcm.com/CandidatePortal/en-US/bloodworks/",
     "https://jobs.dayforcehcm.com/en-US/bloodworks/CANDIDATEPORTAL",
 ]
 
@@ -113,40 +109,17 @@ def deep() -> None:
     page = _Page(rate_limit=1.0, cache_ttl=0)
     s = page.session
 
-    print("\n=== deep: UW Workday site guesses ===")
-    r = s.get("https://uw.wd5.myworkdayjobs.com/", timeout=30, allow_redirects=True)
-    print(f"tenant root: status={r.status_code} final={r.url[:150]}")
-    for site in UW_SITE_GUESSES:
-        try:
-            resp = s.post(f"https://uw.wd5.myworkdayjobs.com/wday/cxs/uw/{site}/jobs",
-                          json={"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": "phlebotomist"},
-                          headers={"Accept": "application/json"}, timeout=30)
-            total = resp.json().get("total") if resp.ok else None
-            print(f"  {site}: status={resp.status_code} total={total}")
-        except Exception as exc:  # noqa: BLE001
-            print(f"  {site}: ERROR {type(exc).__name__}")
-
-    print("\n=== deep: Workday robots + Labcorp suffix ===")
-    for host in ("https://labcorp.wd1.myworkdayjobs.com", "https://overlakemedicalcenter.wd5.myworkdayjobs.com"):
-        print(host, "robots allows cxs:", page.can_fetch(host + "/wday/cxs/x/y/jobs"))
-    for text in ("phlebotomist", "phlebotomist Washington", "phlebotomist WA", "phlebotomist Seattle"):
-        resp = s.post("https://labcorp.wd1.myworkdayjobs.com/wday/cxs/labcorp/External/jobs",
-                      json={"appliedFacets": {}, "limit": 5, "offset": 0, "searchText": text},
-                      headers={"Accept": "application/json"}, timeout=30)
-        data = resp.json() if resp.ok else {}
-        locs = [j.get("locationsText") for j in data.get("jobPostings", [])]
-        print(f"  {text!r}: status={resp.status_code} total={data.get('total')} sample_locs={locs}")
-
-    print("\n=== deep: NEOGOV keyword page shape ===")
+    print("\n=== deep: NEOGOV list endpoint ===")
     for slug in ("kingcounty", "snohomish"):
-        url = f"https://www.governmentjobs.com/careers/{slug}?keywords=EMT"
-        print(url, "robots ok:", page.can_fetch(url))
-        resp = s.get(url, timeout=30)
+        url = "https://www.governmentjobs.com/careers/home/index"
+        print(url, "robots ok:", page.can_fetch(url + "?agency=" + slug))
+        resp = s.get(url, params={"agency": slug, "keywords": "EMT", "sort": "PostingDate", "isDescendingSort": "true"},
+                     headers={"X-Requested-With": "XMLHttpRequest"}, timeout=30)
         html = resp.text
-        print(f"  status={resp.status_code} len={len(html)} jsonld={html.count('JobPosting')} "
-              f"job_links={html.count('/jobs/')} item-details={html.count('item-details-link')}")
-        idx = html.find('/careers/' + slug + '/jobs/')
-        print("  first job link context:", re.sub(r"\s+", " ", html[max(0, idx - 200): idx + 200])[:400] if idx >= 0 else "none")
+        print(f"  status={resp.status_code} len={len(html)} job_links={html.count('/jobs/')} "
+              f"item-details={html.count('item-details-link')}")
+        for m in re.findall(r'href="(/careers/[^"]*/jobs/[^"]+)"[^>]*>([^<]{1,80})<', html)[:6]:
+            print("   ", m)
 
     print("\n=== deep: Dayforce (Bloodworks) ===")
     for url in DAYFORCE_URLS:

@@ -27,12 +27,21 @@ def test_verified_entries_have_an_ats_id():
             assert e.ats and e.ats_id, e.name
 
 
-def test_employers_for_ats_skips_missing_ids():
-    greenhouse = employers_for_ats("greenhouse")
-    assert [e.name for e in greenhouse] == ["Interpath Laboratory"]
+def test_employers_for_ats_skips_missing_ids(tmp_path):
+    cfg = tmp_path / "e.yaml"
+    cfg.write_text(
+        "employers:\n"
+        "  - {name: A, kind: lab, tracks: [phlebotomy], ats: workday, ats_id: a.wd1/X}\n"
+        "  - {name: B, kind: lab, tracks: [phlebotomy], ats: workday, ats_id: null}\n"
+    )
+    assert [e.name for e in employers_for_ats("workday", cfg)] == ["A"]
+
+
+def test_seed_ats_ids_present_where_known():
+    assert [e.name for e in employers_for_ats("greenhouse")] == ["Interpath Laboratory"]
     assert [e.name for e in employers_for_ats("workable")] == ["Northwest Ambulance"]
-    # UW Medicine is on Workday but has no confirmed site id yet, so skipped.
-    assert [e.name for e in employers_for_ats("workday")] == ["Labcorp", "Overlake Medical Center"]
+    assert {e.name for e in employers_for_ats("workday")} == {
+        "Labcorp", "Overlake Medical Center", "UW Medicine"}
 
 
 def test_search_keywords_cover_both_tracks():
