@@ -72,6 +72,7 @@
 - {title: "Certified Medical Assistant (CMA)", show: false, reason: Certified MA (MA-C) required}
 - {title: "CMA -3 Month Contract", show: false, reason: none}
 - {title: "Lead Medical Assistant - Certified", show: false, reason: Certified MA (MA-C) required}
+- {title: "Medical Assistant (Certified)- Gastroenterology", employer: "Seattle Children's Hospital", show: false, reason: Certified MA (MA-C) required}
 - {title: "Medical Assistant Supervisor", show: false, reason: Management role}
 - {title: "Veterinary Medical Assistant", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
 

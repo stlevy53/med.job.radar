@@ -95,7 +95,9 @@ _PARAMEDIC_RE = re.compile(r"paramedic", _I)
 # Medical assistant roles (MA-EMT)
 # --------------------------------------------------------------------------- #
 _MA_RE = re.compile(r"medical\s+assistant|\bMA[-\s]?EMT\b", _I)
-_MA_CERTIFIED_RE = re.compile(r"\bCMA\b|certified\s+medical\s+assistant|\bMA[-\s]?C\b|medical\s+assistant[\s-]+certified", _I)
+_MA_CERTIFIED_RE = re.compile(
+    r"\bCMA\b|certified\s+medical\s+assistant|\bMA[-\s]?C\b|medical\s+assistant[\s(-]+certified", _I
+)
 _HOSPITAL_RE = re.compile(
     r"hospital|medical\s+center|\bmed\s+ctr\b|inpatient|emergency|\bED\b|\bER\b|\bICU\b|"
     r"\bunit\b|surgical\s+services|perioperative|pre-?op|post-?op|\bPACU\b|trauma|acute\s+care",
