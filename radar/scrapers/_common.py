@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any, Iterable, Optional
 
@@ -15,7 +16,12 @@ from ._parsing import classify_role_type, parse_city_state, parse_date, tidy_tit
 
 logger = logging.getLogger(__name__)
 
+#: (title, reason) -> count of postings the role filter dropped this process.
+#: run_scan --report-filtered prints it; Phase 3 labeling uses it.
+FILTERED_TITLES: Counter = Counter()
+
 __all__ = [
+    "FILTERED_TITLES",
     "source_disabled",
     "SearchArea",
     "search_areas",
@@ -131,7 +137,11 @@ def make_opening(
 
     title = tidy_title(title)
     tracks = title_tracks(title)
-    if not tracks or not url or not employer:
+    if not tracks:
+        if title:
+            FILTERED_TITLES[(title, "no track match")] += 1
+        return None
+    if not url or not employer:
         return None
     if location and not (city or state):
         city, state = parse_city_state(location)

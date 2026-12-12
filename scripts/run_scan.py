@@ -14,6 +14,7 @@ the summary), non-zero only on an unexpected fatal error.
 from __future__ import annotations
 
 import argparse
+import os
 import logging
 import sys
 from pathlib import Path
@@ -35,6 +36,17 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--sources",
         default=None,
         help="Comma-separated scraper names to run (default: all registered).",
+    )
+    parser.add_argument(
+        "--skip-sources",
+        default=os.environ.get("RADAR_SKIP_SOURCES", ""),
+        help="Comma-separated scraper names to skip (env: RADAR_SKIP_SOURCES). "
+        "CI uses this to keep quota-limited APIs out of push-triggered runs.",
+    )
+    parser.add_argument(
+        "--report-filtered",
+        action="store_true",
+        help="Print titles the role filter dropped, with counts.",
     )
     parser.add_argument(
         "--mark-closed",
@@ -71,6 +83,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.sources
         else None
     )
+    skip = {s.strip() for s in args.skip_sources.split(",") if s.strip()}
+    if skip:
+        import radar.scrapers  # noqa: F401  (registers sources)
+        from radar.scrapers.base import get_scraper_classes
+
+        sources = [n for n in (sources or sorted(get_scraper_classes())) if n not in skip]
+        print(f"Skipping sources this run: {', '.join(sorted(skip))}")
 
     result = run_scan(
         sources=sources,
@@ -89,6 +108,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\nDropped as outside King/Snohomish (top 10; add real in-area cities to radar/locations.py):")
         for place, count in result.out_of_scope_places.most_common(10):
             print(f"  {place}: {count}")
+    if args.report_filtered:
+        from radar.scrapers._common import FILTERED_TITLES
+
+        print(f"\nFiltered out by role ({sum(FILTERED_TITLES.values())}, top 60):")
+        for (title, reason), count in FILTERED_TITLES.most_common(60):
+            print(f"  {count:>3}  {title}  [{reason}]")
     if result.scraper_errors:
         print("\nScraper errors:")
         for name, err in sorted(result.scraper_errors.items()):

@@ -42,6 +42,29 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Keep the SQLite DB between runs so first-seen dates, NEW badges and
+      # closed postings work. Each run saves a new cache entry; the newest
+      # one is restored. GitHub evicts entries unused for 7 days, so the daily
+      # schedule keeps it alive.
+      - name: Restore database
+        uses: actions/cache/restore@v4
+        with:
+          path: data/radar.db
+          key: radar-db-${{ github.run_id }}
+          restore-keys: radar-db-
+
+      # Push-triggered runs (code changes) skip the quota-limited APIs when a
+      # saved DB exists: their postings stay from the last full scan, and the
+      # free tiers (Adzuna 250/day, JSearch 200/month) go to the daily scan.
+      - name: Choose sources
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ -f data/radar.db ]; then
+            echo "RADAR_SKIP_SOURCES=adzuna,jsearch" >> "$GITHUB_ENV"
+            echo "Push run with saved DB: skipping adzuna, jsearch"
+          else
+            echo "Full scan (event=${{ github.event_name }}, db present: $([ -f data/radar.db ] && echo yes || echo no))"
+          fi
+
       - name: Run scan (scrape live sources, populate the DB)
         # API keys come from repository secrets (Settings -> Secrets and
         # variables -> Actions). Sources whose keys are missing skip cleanly.
@@ -54,10 +77,28 @@ jobs:
         # run_scan isolates per-source failures and exits 0 on success. The
         # `|| true` guard guarantees an unexpected nonzero exit from a partial
         # scrape never blocks building/deploying the dashboard.
-        run: python scripts/run_scan.py --no-alerts || true
+        run: python scripts/run_scan.py --no-alerts --report-filtered || true
+
+      - name: Save database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/radar.db
+          key: radar-db-${{ github.run_id }}
 
       - name: Build static site
         run: python scripts/build_static.py
+
+      - name: List published openings
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("site/openings.json"))
+          ops = data.get("openings", data) if isinstance(data, dict) else data
+          print(f"{len(ops)} openings")
+          for o in sorted(ops, key=lambda o: (o.get("source") or "", o.get("employer_name") or "")):
+              print(f"{o.get('source')} | {o.get('employer_name')} | {o.get('position_title')} | {o.get('city')}, {o.get('county')} | {o.get('role_type')}")
+          PY
 
       - name: Configure Pages
         # `enablement: true` turns Pages on (source = GitHub Actions) if it is

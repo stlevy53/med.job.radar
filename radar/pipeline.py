@@ -135,7 +135,7 @@ def _collect_scrapers(
 
         scrapers = get_scrapers(**scraper_opts)
 
-    if sources:
+    if sources is not None:  # an empty list means "run nothing", not "run all"
         wanted = {s.strip() for s in sources if s.strip()}
         scrapers = [s for s in scrapers if getattr(s, "name", None) in wanted]
         missing = wanted - {getattr(s, "name", None) for s in scrapers}
