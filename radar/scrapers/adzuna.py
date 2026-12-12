@@ -7,6 +7,10 @@ Partial listing (top matches only).
 Call budget: per search area, one ``what_or`` call for each track's
 single-word keywords plus one ``what_phrase`` call per multi-word keyword.
 With the default config that is 10 calls per area, 20 per day, ~600/month.
+
+Free-tier limits: 25/minute, 250/day, 1,000/week, 2,500/month. Calls are
+spaced 3s apart so one scan (20 calls) stays under the per-minute cap. Every
+deploy and probe run also scans, so avoid more than ~10 runs a day.
 """
 
 from __future__ import annotations
@@ -43,6 +47,10 @@ class AdzunaScraper(BaseScraper):
     name = "adzuna"
     complete_listing = False
     official_api = True
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("rate_limit", 3.0)
+        super().__init__(*args, **kwargs)
 
     def scrape(self) -> list[dict[str, Any]]:
         keys = env("ADZUNA_APP_ID", "ADZUNA_APP_KEY")

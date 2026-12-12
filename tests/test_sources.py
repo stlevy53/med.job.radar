@@ -188,6 +188,10 @@ def _adzuna(params):
     ]}
 
 
+def test_adzuna_paces_under_per_minute_cap():
+    assert AdzunaScraper(cache_dir="/tmp/x").rate_limit >= 60 / 25
+
+
 def test_adzuna_query_budget():
     qs = _queries()
     # 2 what_or + 8 what_phrase with the shipped keyword config.
