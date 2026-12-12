@@ -4,7 +4,7 @@ A scheduled Python tool that answers: **"Which EMT and phlebotomy jobs are
 open in King and Snohomish counties, WA, right now, and which are new?"**
 
 It pulls postings from employers' hiring systems (Workday, Greenhouse,
-Workable, Dayforce, NEOGOV) and official job APIs (USAJobs, Adzuna), drops
+Workable, Dayforce, NEOGOV) and official job APIs (USAJobs, Adzuna, JSearch for Indeed and other boards), drops
 anything outside King and Snohomish counties, normalizes and dedupes into
 SQLite, and publishes a filterable dashboard to GitHub Pages. Optional
 email/Slack alerts fire on new postings.
@@ -16,7 +16,7 @@ built on the same pipeline. See **[PLAN.md](PLAN.md)** for phases and status.
 
 ```
 employers.yaml → ATS adapters ─┐
-Adzuna / USAJobs APIs ─────────┴→ King/Snohomish gate → normalize + dedupe
+Adzuna / USAJobs / JSearch ────┴→ King/Snohomish gate → normalize + dedupe
                                    → SQLite → dashboard (GitHub Pages)
                                             ↘ diff vs prior scan → alerts
 ```
@@ -74,7 +74,8 @@ dashboard to static files, and deploys to
 `https://stlevy53.github.io/med.job.radar/`.
 
 API keys for the Adzuna and USAJobs sources go in **repository secrets**
-(`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`, `USAJOBS_USER_AGENT`).
+(`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`, `USAJOBS_USER_AGENT`,
+`JSEARCH_API_KEY`).
 Sources with missing keys skip cleanly. CI runs with `--no-alerts`.
 
 ## Data model

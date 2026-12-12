@@ -130,6 +130,7 @@ _SOURCE_PRIORITY = (
     "neogov",
     "usajobs",
     "adzuna",
+    "jsearch",
 )
 
 #: Similarity threshold for two titles (same employer + role) to be "the same".

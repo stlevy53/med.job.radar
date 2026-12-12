@@ -41,9 +41,10 @@ One module per hiring system in `radar/scrapers/`, each registered and fed by `e
 2. **Workable** (public JSON). First target: Northwest Ambulance (confirm account slug).
 3. **USAJobs** (official API, free key). VA Puget Sound and any other federal roles in the two counties.
 4. **Adzuna** (official API, free key, about 1,000 calls/month). The wide net: catches employers we have not listed. One query per keyword per county per day fits easily.
-5. **Workday** (careers-site JSON endpoint). UW Medicine first, then any other health system found to be on Workday.
-6. **NEOGOV** (reuse fd.job.radar's JSON-LD approach with medical keywords). King County, Snohomish County, public hospital districts.
-7. **Dayforce**. Bloodworks Northwest. Least predictable; may need extra parsing work.
+5. **JSearch** (Google for Jobs via OpenWeb Ninja; free tier 200 requests/month per the vendor). This is how Indeed postings reach the dashboard: Google for Jobs indexes Indeed, LinkedIn, Glassdoor and ZipRecruiter listings, and results carry "Apply on Indeed" links. Budget: 2 tracks (EMT, phlebotomy) x 2 search centers (Seattle, Everett) = 4 requests/day, about 120/month. Results pass through the King/Snohomish gate and dedupe like any other source; direct employer feeds win ties. Source name `jsearch`, lowest dedupe priority after `adzuna`. Confirm the API host and auth header (RapidAPI vs. OpenWeb Ninja direct) before building.
+6. **Workday** (careers-site JSON endpoint). UW Medicine first, then any other health system found to be on Workday.
+7. **NEOGOV** (reuse fd.job.radar's JSON-LD approach with medical keywords). King County, Snohomish County, public hospital districts.
+8. **Dayforce**. Bloodworks Northwest. Least predictable; may need extra parsing work.
 
 Before each adapter: confirm the employer's ATS and ID by fetching one real posting, then set `verified: true`. Each adapter gets saved-response fixtures and tests, like fd.job.radar.
 
@@ -65,19 +66,21 @@ Build it against saved real postings so the rules are tested on actual titles.
 - Columns: Employer, Location, Position, Track, Credential, Employment type, Pay (when listed), Posted, Closing.
 - Filters: Track, Credential, County, Employment type, NEW.
 - Replace the EMT Requirement column.
+- **"Search on Indeed" buttons:** pre-filtered links that open a live Indeed search, so she sees everything Indeed has (including what JSearch misses) and can set Indeed's own email alerts. One set per track (EMT, phlebotomy) per search center (Seattle, Everett), with title keywords, radius, job type and posted-within filters baked in. Indeed's location filter is a city + radius, not a county, so these links will show some Pierce/Kitsap jobs; label them so that's clear. Links are built from a small config block, not hard-coded, and each is opened in a browser to confirm the filters apply before shipping.
 
 ### Phase 5: Deploy + alerts
 - Create the repo's Pages site (same workflow as fd.job.radar).
-- Add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`, `USAJOBS_USER_AGENT` as repository secrets.
+- Add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`, `USAJOBS_USER_AGENT`, `JSEARCH_API_KEY` as repository secrets.
 - Optional: daily email of NEW postings to the candidate (SMTP secrets + drop `--no-alerts` in CI).
 - Consider twice-daily scans: hospital and lab postings fill faster than fire department ones.
 
 ## Not doing
-- **Indeed / LinkedIn / ZipRecruiter scraping.** Their terms forbid it. Adzuna's API covers much of the same ground legitimately.
+- **Scraping indeed.com, LinkedIn or ZipRecruiter directly.** Their terms forbid automated access, Indeed's robots.txt blocks job pages, and plain requests get Indeed's security-check page. Indeed coverage comes from JSearch (phase 2) and the "Search on Indeed" buttons (phase 4) instead.
 - **Paramedic-only roles.** Out of scope for her credentials (King County Medic One is the exception: it hires EMTs into paid paramedic training, so it stays in).
 
 ## Open questions
 - Which ATS each hospital uses (Providence Swedish, MultiCare, EvergreenHealth, Overlake, Kaiser, Seattle Children's, Virginia Mason Franciscan). Check during phase 2.
 - Whether Dayforce exposes a usable feed for Bloodworks.
 - Whether Workday's JSON endpoint behaves the same for every health system on it.
+- Indeed's current URL format for the job-type filter (older `jt=` parameter vs. newer `sc=` encoding). Test in a browser when building the buttons.
 - Plasma centers (CSL, BioLife, Grifols, Octapharma) hire phlebotomists: list them directly or rely on Adzuna?

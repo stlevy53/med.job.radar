@@ -50,6 +50,7 @@ jobs:
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
           USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
+          JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
         # run_scan isolates per-source failures and exits 0 on success. The
         # `|| true` guard guarantees an unexpected nonzero exit from a partial
         # scrape never blocks building/deploying the dashboard.
