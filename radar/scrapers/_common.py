@@ -11,7 +11,7 @@ from typing import Any, Iterable, Optional
 from ..employers import load_config
 from ..locations import in_scope
 from ..models import NormalizedOpening
-from ..roles import title_tracks
+from ..roles import classify
 from ._parsing import classify_role_type, parse_city_state, parse_date, tidy_title
 
 logger = logging.getLogger(__name__)
@@ -136,11 +136,12 @@ def make_opening(
     """
 
     title = tidy_title(title)
-    tracks = title_tracks(title)
-    if not tracks:
+    role = classify(title, employer)
+    if not role.shown:
         if title:
-            FILTERED_TITLES[(title, "no track match")] += 1
+            FILTERED_TITLES[(title, role.excluded or "no track match")] += 1
         return None
+    tracks = list(role.tracks)
     if not url or not employer:
         return None
     if location and not (city or state):
@@ -156,6 +157,6 @@ def make_opening(
         role_type=classify_role_type(title, schedule),
         date_posted=to_date(date_posted),
         application_deadline=to_date(deadline),
-        raw={"tracks": tracks, **(raw or {})},
+        raw={"tracks": tracks, "credential": role.credential, **(raw or {})},
     )
     return opening.to_dict()

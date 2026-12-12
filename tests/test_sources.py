@@ -116,8 +116,8 @@ WORKABLE = {
 
 def test_workable_merges_multi_site_job(tmp_path):
     board = {"jobs": [
-        {"title": "EMT Educator", "url": "https://apply.workable.com/j/C29", "city": "Fife", "state": "Washington"},
-        {"title": "EMT Educator", "url": "https://apply.workable.com/j/C29", "city": "Mountlake Terrace", "state": "Washington"},
+        {"title": "Emergency Medical Technician EMT", "url": "https://apply.workable.com/j/C29", "city": "Fife", "state": "Washington"},
+        {"title": "Emergency Medical Technician EMT", "url": "https://apply.workable.com/j/C29", "city": "Mountlake Terrace", "state": "Washington"},
     ]}
     s, _ = _make(WorkableScraper, {"widget/accounts/northwest-ambulance": board}, tmp_path)
     ops = s.scrape()
@@ -243,6 +243,29 @@ def _jsearch(params):
          "job_apply_link": "https://www.indeed.com/viewjob?jk=2", "apply_options": [],
          "job_city": "Everett", "job_state": "Washington"},
     ]}}
+
+
+def test_jsearch_link_ranking_skips_mirrors():
+    from radar.scrapers.jsearch import _best_url
+
+    job = {"job_apply_link": "https://www.jobleads.com/us/job/x",
+           "apply_options": [{"publisher": "JobLeads", "apply_link": "https://www.jobleads.com/us/job/x"},
+                             {"publisher": "Glassdoor", "apply_link": "https://www.glassdoor.com/x"},
+                             {"publisher": "LinkedIn", "apply_link": "https://www.linkedin.com/jobs/x"}]}
+    assert _best_url(job) == "https://www.linkedin.com/jobs/x"
+    only_mirror = {"job_apply_link": "https://www.jobleads.com/us/job/y", "apply_options": []}
+    assert _best_url(only_mirror) == "https://www.jobleads.com/us/job/y"
+
+
+def test_neighborhoods_map_to_cities():
+    from radar.locations import normalize_city
+
+    assert normalize_city("Juanita", "King") == "Kirkland"
+    assert normalize_city("International", "King County") == "Seattle"
+    assert normalize_city("Pinehurst", "Snohomish") == "Everett"
+    assert normalize_city("Pinehurst", "King") == "Seattle"
+    assert normalize_city("Lynnwood", "Snohomish") == "Lynnwood"
+    assert normalize_city(None) is None
 
 
 def test_jsearch_prefers_direct_link_and_budget(tmp_path, monkeypatch):

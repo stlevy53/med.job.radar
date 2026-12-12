@@ -21,6 +21,7 @@ __all__ = [
     "county_for_city",
     "derive_county",
     "in_scope",
+    "normalize_city",
 ]
 
 
@@ -156,3 +157,48 @@ def in_scope(city: Optional[str], county: Optional[str] = None, state: Optional[
         return False
     bare = canon[: -len(" County")]
     return bare in IN_SCOPE_COUNTIES
+
+
+#: Neighborhoods and unincorporated places that job feeds (mostly Adzuna)
+#: report in place of the city. Key: (lower-cased place, bare county or None).
+#: A ``None`` county entry applies whatever the county.
+NEIGHBORHOOD_CITY: dict[tuple[str, Optional[str]], str] = {
+    ("international", None): "Seattle",
+    ("international district", None): "Seattle",
+    ("university", None): "Seattle",
+    ("university district", None): "Seattle",
+    ("pioneer square", None): "Seattle",
+    ("capitol hill", None): "Seattle",
+    ("first hill", None): "Seattle",
+    ("ballard", None): "Seattle",
+    ("fremont", None): "Seattle",
+    ("northgate", None): "Seattle",
+    ("south lake union", None): "Seattle",
+    ("juanita", None): "Kirkland",
+    ("totem lake", None): "Kirkland",
+    ("crossroads", None): "Bellevue",
+    ("factoria", None): "Bellevue",
+    ("spring glen", None): "Renton",
+    ("pinehurst", "Snohomish"): "Everett",
+    ("pinehurst", "King"): "Seattle",
+    ("silver firs", None): "Everett",
+    ("mill creek east", None): "Mill Creek",
+    ("alderwood manor", None): "Lynnwood",
+}
+
+
+def normalize_city(city: Optional[str], county: Optional[str] = None) -> Optional[str]:
+    """Map a neighborhood to its city (``"Juanita"`` -> ``"Kirkland"``).
+
+    Unknown names pass through unchanged. Mapping before dedupe lets the
+    same job reported under a city and a neighborhood merge into one row.
+    """
+
+    if not city:
+        return city
+    key = " ".join(city.lower().split())
+    bare = None
+    if county:
+        bare = canonical_county(county)
+        bare = bare[: -len(" County")] if bare else None
+    return NEIGHBORHOOD_CITY.get((key, bare)) or NEIGHBORHOOD_CITY.get((key, None)) or city

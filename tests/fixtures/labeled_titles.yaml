@@ -1,0 +1,76 @@
+# Hand-labeled job titles from the first live scans (2026-12-12), used to
+# test radar/roles.py. Each entry: title, optional employer, expected outcome.
+#   show: true  -> tracks + credential must match
+#   show: false -> excluded reason must match (or reason: none for no track)
+# Add a line here whenever a real posting is misclassified.
+
+- {title: "EMT - FT Nights", show: true, tracks: [emt], credential: EMT}
+- {title: "EMT On Call", show: true, tracks: [emt], credential: EMT}
+- {title: "EMT Part Time", show: true, tracks: [emt], credential: EMT}
+- {title: "Day-Shift EMT | Behavioral Health & Resident Care", show: true, tracks: [emt], credential: EMT}
+- {title: "Community Care EMT — Day Shift", show: true, tracks: [emt], credential: EMT}
+- {title: "Emergency Medical Technician EMT", show: true, tracks: [emt], credential: EMT}
+- {title: "Emergency Medical Technician EMT - Full-time", show: true, tracks: [emt], credential: EMT}
+- {title: "EMT: Pre-Hospital Care Hero | Flexible Shifts & Perks", show: true, tracks: [emt], credential: EMT}
+- {title: "ED Tech - Overlake Lynnwood Off-Campus Emergency Department (OCED) 0.6 FTE/Days", show: true, tracks: [emt], credential: EMT}
+- {title: "Emergency Department Tech (.8 FTE / Evening)", show: true, tracks: [emt], credential: EMT}
+- {title: "Emergency Department Technician", show: true, tracks: [emt], credential: EMT}
+- {title: "ER Tech", show: true, tracks: [emt], credential: EMT}
+- {title: "On-Site Construction EMT | First Response & Safety", show: true, tracks: [emt], credential: EMT}
+- {title: "On-Site EMT /Paramedic", show: true, tracks: [emt], credential: EMT}
+- {title: "On-Site Emergency Medical Responder | Construction Safety", show: true, tracks: [emt], credential: EMT or EMR}
+
+- {title: "Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Phlebotomist I", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Phlebotomist II Territory", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Part Time Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Casual /PRN Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Float Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Senior Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Travel Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Associate Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Licensed Phlebotomist | Patient Care & Lab Operations", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Mobile Phlebotomist: At-Home Diagnostics Pro", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Traveling Patient Care Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Laboratory Assistant/Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Lab Associate/Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Clinical Lab Assistant I - Phlebotomist- SEIU (M-F 40hr/wk, Some Saturdays required)", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Clinical Lab Assistant/Phlebotomist (1.0 FTE/Days)", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Medical Assistant - Phlebotomy (MA-P) Cardiology Clinic (Full-Time/Days)", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Part-Time Mobile Medical Assistant/Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Phlebotomist/Medical Assistant", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Phlebotomy & Patient Screening Technician", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Traveling Patient Care & Phlebotomy Specialist", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Clinical Laboratory Technician 1, HMC Phlebotomy & Specimen Processing Services", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Patient Service Technician", show: true, tracks: [phlebotomy], credential: MA-P}
+- {title: "Lab Assistant", show: true, tracks: [phlebotomy], credential: None listed}
+- {title: "Lab Assistant PRN", show: true, tracks: [phlebotomy], credential: None listed}
+- {title: "Lab Assistant- Swing Shift!", show: true, tracks: [phlebotomy], credential: None listed}
+- {title: "Clinical Laboratory Technician 1, UWMC Northwest Specimen Processing", show: true, tracks: [phlebotomy], credential: None listed}
+- {title: "Phlebotomy Trainee", show: true, tracks: [phlebotomy], credential: Will train}
+- {title: "Phlebotomist I-Phlebotomy School", show: true, tracks: [phlebotomy], credential: Will train}
+- {title: "Blood Collection Specialist, Associate", employer: Bloodworks Northwest, show: true, tracks: [phlebotomy], credential: Will train}
+- {title: "EMT/Phlebotomist", show: true, tracks: [emt, phlebotomy], credential: EMT + MA-P}
+
+- {title: "Volunteer EMT", show: false, reason: Volunteer (unpaid)}
+- {title: "Corporate Security Agent - EMT", show: false, reason: Security role}
+- {title: "EMT Educator", show: false, reason: Teaching role}
+- {title: "Medical Simulation Instructor /Operator; I /O EMT /Expert", show: false, reason: Teaching role}
+- {title: "02- Mstc I/O – EMT 3", show: false, reason: Teaching role}
+- {title: "Adjunct Faculty - Emergency Medical Technician (EMT) Program", show: false, reason: Teaching role}
+- {title: "Entry-Level Firefighter/EMT", show: false, reason: Fire department role (see fd.job.radar)}
+- {title: "Clinical Lab Assistant II Non-Phlebotomist - Microbiology Lab - Per Diem", show: false, reason: Not a phlebotomy role}
+- {title: "Phlebotomy Supervisor", show: false, reason: Management role}
+- {title: "Program Manager, Blood Operations & Strategic Growth", show: false, reason: none}
+- {title: "Paramedic", show: false, reason: Paramedic required}
+- {title: "Ambulance Services-Paramedic", show: false, reason: Paramedic required}
+- {title: "Firefighter/Paramedic - Lateral", show: false, reason: Paramedic required}
+- {title: "Medical Laboratory Scientist or Medical Laboratory Technician - Chemistry (Night Shift)", show: false, reason: none}
+- {title: "Registered Nurse Emergency", show: false, reason: none}
+- {title: "Travel ED RN - $2,467 per week", show: false, reason: none}
+- {title: "Certified Nursing Assistant (CNA)", show: false, reason: none}
+- {title: "Cabulance", show: false, reason: none}
+- {title: "Dispatcher", show: false, reason: none}
+- {title: "Vehicle Supply Technician - Ambulance Fleet", show: false, reason: none}
+- {title: "Pharmacy Technician", show: false, reason: none}
+- {title: "Clinical Laboratory Technician 1", show: false, reason: none}

@@ -31,7 +31,7 @@ Adzuna / USAJobs / JSearch ────┴→ King/Snohomish gate → normalize 
 | `radar/pipeline.py` | scrape → scope gate → normalize → upsert → diff → alert | ✅ |
 | `radar/scrapers/base.py` | Robots, rate limit, cache, retries, registry | ✅ |
 | `radar/scrapers/*.py` | Workable, Greenhouse, NEOGOV, USAJobs, Adzuna, JSearch (+ Workday, Dayforce disabled) | ✅ Phase 2 |
-| `radar/roles.py` | First-pass EMT/phlebotomy title gate | ✅ (Phase 3 replaces) |
+| `radar/roles.py` | Role classifier: track, credential, exclusion reason | ✅ Phase 3 |
 | `radar/requirements.py` | EMT requirement label (to be replaced by Track/Credential) | ⏳ Phase 3 |
 | `radar/web/` | Flask dashboard; `scripts/build_static.py` bakes it for Pages | ✅ |
 

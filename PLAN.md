@@ -59,17 +59,23 @@ Also built in this phase:
 
 **Done when:** a CI scan returns real in-area postings from at least four sources. Blocked on the three API keys.
 
-### Phase 3: Role classifier
-Replace `radar/requirements.py` (EMT-only, fire-oriented) with a classifier that tags every posting with:
-- **Track:** EMT, Phlebotomy, or Either.
-- **Credential needed:** EMT, MA-Phlebotomist, MA-EMT, or "will train".
-- **Exclude:** paramedic-only, RN, medical lab scientist/technologist, and non-clinical roles that match a keyword by accident.
+### Phase 3: Role classifier ✅ done
+`radar/roles.py` classifies every title into:
+- **Track:** EMT, Phlebotomy, or both.
+- **Credential:** `EMT`, `EMT or EMR`, `MA-P`, `Will train` (trainee, phlebotomy school, Bloodworks' paid training), or `None listed` (lab assistant / specimen processing).
+- **Excluded, with a reason:** volunteer, teaching (educator, instructor, adjunct, simulation), firefighter (covered by fd.job.radar), security, nursing licence, management, lab-science degree, dispatch, paramedic-only, and titles that say "non-phlebotomist".
 
-WA specifics to encode: phlebotomy requires a DOH medical assistant credential (MA-R cannot draw blood), and the MA-EMT credential lets EMTs work in clinic roles that most boards never tag as EMT jobs.
+It runs when a source builds an opening **and** when the dashboard renders, so a rule change re-checks every stored posting on the next build with no migration. Excluded rows are hidden; `/api/openings` now carries `track`, `track_label`, `credential`.
 
-Build it against saved real postings so the rules are tested on actual titles.
+Tested against 70 hand-labeled real titles from the first live scans (`tests/fixtures/labeled_titles.yaml`), all passing. Cross-checked on the 80 published postings of 2026-12-12: hides exactly the 7 flagged by hand (volunteer EMT, security agent, EMT educator, simulation instructor, firefighter/EMT, 2x non-phlebotomist lab assistant).
 
-**Done when:** the classifier is right on a hand-labeled set of 50+ real postings, with zero excluded roles leaking through.
+Also in this phase:
+- **DB persists between CI runs** (actions/cache), so first-seen dates, NEW badges and closed postings work. Push-triggered runs skip Adzuna and JSearch when a saved DB exists, keeping the free tiers for the daily scan.
+- **Neighborhoods map to cities** (Juanita → Kirkland, International → Seattle, Pinehurst → Everett or Seattle by county) before dedupe, so one job listed under both merges into one row.
+- **JSearch links:** employer's own link, then Indeed / LinkedIn / ZipRecruiter / Glassdoor, mirror sites (jobleads, learn4good) last.
+- Scan log lists every title the filter dropped and why (`run_scan --report-filtered`); add misses to the labeled set.
+
+Not done, on purpose: Medical Assistant roles (WA's MA-EMT credential may open some to EMTs) are not searched or shown yet. Decide in Phase 4.
 
 ### Phase 4: Dashboard
 - Columns: Employer, Location, Position, Track, Credential, Employment type, Pay (when listed), Posted, Closing.

@@ -22,7 +22,9 @@ from flask import Flask, jsonify, render_template, request
 
 from ..db import get_session
 from ..locations import derive_county
+from ..locations import normalize_city
 from ..models import ROLE_TYPE_LABELS, Opening
+from ..roles import TRACK_LABELS, classify
 from ..requirements import (
     EMT_REQUIREMENT_LABELS,
     EMT_REQUIREMENT_ORDER,
@@ -97,6 +99,16 @@ def _annotate(openings: list[dict[str, Any]], today: Optional[date] = None) -> l
         # dropdown, the row's data-county attribute, and the Location column all
         # agree. This makes every county actually represented selectable.
         row["county"] = derive_county(op.get("city"), op.get("county"))
+        row["city"] = normalize_city(op.get("city"), row["county"])
+        # Role classifier runs at render too, so rule changes re-check every
+        # stored posting without a DB migration. Excluded rows are dropped in
+        # _load_openings.
+        role = classify(op.get("position_title"), op.get("employer_name"))
+        row["role_shown"] = role.shown
+        row["role_excluded"] = role.excluded
+        row["track"] = role.track_key
+        row["track_label"] = TRACK_LABELS.get(role.track_key or "", "")
+        row["credential"] = role.credential
         # "Location" column: readable city/county/state combination.
         row["location"] = _format_location(row)
         # Derived EMT/Paramedic certification requirement (no DB column).
@@ -161,7 +173,8 @@ def _load_openings() -> list[dict[str, Any]]:
         rows = [row.to_dict() for row in session.query(Opening).all()]
     finally:
         session.close()
-    return _sort_by_deadline(_drop_past_closed(_annotate(rows)))
+    shown = [r for r in _annotate(rows) if r.get("role_shown")]
+    return _sort_by_deadline(_drop_past_closed(shown))
 
 
 def _jsonable(op: dict[str, Any]) -> dict[str, Any]:

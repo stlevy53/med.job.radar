@@ -28,17 +28,30 @@ TRACK_QUERIES = {
 }
 
 
-def _best_url(job: dict[str, Any]) -> str:
-    """Prefer a direct employer apply link, then Indeed, then the default."""
+#: Boards to fall back to, best first, when there is no direct employer link.
+PREFERRED_PUBLISHERS = ("indeed", "linkedin", "ziprecruiter", "glassdoor", "monster", "snagajob")
 
-    opts = job.get("apply_options") or []
+#: Hosts that only mirror other boards' listings; used only as a last resort.
+MIRROR_HOSTS = ("jobleads.com", "learn4good.com", "talent.com", "jooble.org", "lensa.com", "bebee.com")
+
+
+def _best_url(job: dict[str, Any]) -> str:
+    """Employer's own link first, then a major board, mirrors last."""
+
+    opts = [o for o in job.get("apply_options") or [] if o.get("apply_link")]
     for opt in opts:
-        if opt.get("is_direct") and opt.get("apply_link"):
+        if opt.get("is_direct"):
             return opt["apply_link"]
-    for opt in opts:
-        if (opt.get("publisher") or "").lower() == "indeed" and opt.get("apply_link"):
-            return opt["apply_link"]
-    return job.get("job_apply_link") or ""
+    for name in PREFERRED_PUBLISHERS:
+        for opt in opts:
+            if name in (opt.get("publisher") or "").lower().replace(" ", ""):
+                return opt["apply_link"]
+    default = job.get("job_apply_link") or ""
+    if any(h in default for h in MIRROR_HOSTS):
+        for opt in opts:
+            if not any(h in opt["apply_link"] for h in MIRROR_HOSTS):
+                return opt["apply_link"]
+    return default
 
 
 @register_scraper

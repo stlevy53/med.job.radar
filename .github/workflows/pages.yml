@@ -42,6 +42,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Bump the v2 prefix to start from an empty DB (e.g. after a change
+      # that would leave stale duplicates behind).
       # Keep the SQLite DB between runs so first-seen dates, NEW badges and
       # closed postings work. Each run saves a new cache entry; the newest
       # one is restored. GitHub evicts entries unused for 7 days, so the daily
@@ -50,8 +52,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/radar.db
-          key: radar-db-${{ github.run_id }}
-          restore-keys: radar-db-
+          key: radar-db-v2-${{ github.run_id }}
+          restore-keys: radar-db-v2-
 
       # Push-triggered runs (code changes) skip the quota-limited APIs when a
       # saved DB exists: their postings stay from the last full scan, and the
@@ -84,7 +86,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data/radar.db
-          key: radar-db-${{ github.run_id }}
+          key: radar-db-v2-${{ github.run_id }}
 
       - name: Build static site
         run: python scripts/build_static.py

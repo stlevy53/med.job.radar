@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Optional, Sequence
 
 from .db import get_session, init_db, upsert_opening
-from .locations import county_for_city, in_scope
+from .locations import county_for_city, in_scope, normalize_city
 from .models import Opening
 
 logger = logging.getLogger("radar.pipeline")
@@ -191,6 +191,7 @@ def _apply_scope(raw: list[dict[str, Any]], result: ScanResult) -> list[dict[str
         if in_scope(city, county, state or "WA"):
             if not county:
                 item["county"] = county_for_city(city)
+            item["city"] = normalize_city(city, item.get("county"))
             kept.append(item)
         else:
             result.total_out_of_scope += 1

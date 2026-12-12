@@ -38,7 +38,7 @@ def seeded_app(tmp_path, monkeypatch):
             Opening(
                 uid="u1",
                 employer_name="Alpha Fire Dept",
-                position_title="Firefighter",
+                position_title="EMT Part Time",
                 role_type="full_time",
                 status="open",
                 source="public_safety_testing",
@@ -57,7 +57,7 @@ def seeded_app(tmp_path, monkeypatch):
             Opening(
                 uid="u2",
                 employer_name="Beta Fire Dept",
-                position_title="Lateral Firefighter",
+                position_title="Phlebotomist PRN",
                 role_type="per_diem",
                 status="continuous",
                 source="national_testing_network",
@@ -177,9 +177,11 @@ def emt_seeded_app(tmp_path, monkeypatch):
     session = db.get_session()
     try:
         titles = [
-            ("e1", "Firefighter/EMT"),
-            ("e2", "Firefighter/Paramedic"),
-            ("e3", "Firefighter"),
+            ("e1", "EMT Part Time"),
+            ("e2", "Phlebotomy Trainee"),
+            ("e3", "Volunteer EMT"),
+            ("e4", "Registered Nurse - Emergency"),
+            ("e5", "Lab Assistant"),
         ]
         for uid, title in titles:
             session.add(
@@ -207,27 +209,21 @@ def emt_seeded_app(tmp_path, monkeypatch):
     db.reset_engine()
 
 
-def test_index_renders_emt_requirement_column(emt_seeded_app):
+def test_excluded_and_off_track_roles_are_hidden(emt_seeded_app):
+    data = emt_seeded_app.test_client().get("/api/openings").get_json()
+    titles = {o["position_title"] for o in data["openings"]}
+    assert titles == {"EMT Part Time", "Phlebotomy Trainee", "Lab Assistant"}
     html = emt_seeded_app.test_client().get("/").get_data(as_text=True)
-    assert "EMT Requirement" in html
-    assert 'data-filter="emt_requirement"' in html
-    # Readable labels for each derived bucket render in the table.
-    assert "EMT required" in html
-    assert "Paramedic required" in html
-    assert "Not listed" in html
+    assert "Volunteer EMT" not in html and "Registered Nurse" not in html
 
 
-def test_api_filters_by_emt_requirement(emt_seeded_app):
-    client = emt_seeded_app.test_client()
-    data = client.get("/api/openings?emt_requirement=emt_required").get_json()
-    assert data["count"] == 1
-    assert data["openings"][0]["position_title"] == "Firefighter/EMT"
-    assert data["openings"][0]["emt_requirement"] == "emt_required"
-    assert data["openings"][0]["emt_requirement_label"] == "EMT required"
-
-    medic = client.get("/api/openings?emt_requirement=paramedic_required").get_json()
-    assert medic["count"] == 1
-    assert medic["openings"][0]["position_title"] == "Firefighter/Paramedic"
+def test_api_exposes_track_and_credential(emt_seeded_app):
+    data = emt_seeded_app.test_client().get("/api/openings").get_json()
+    by = {o["position_title"]: o for o in data["openings"]}
+    assert (by["EMT Part Time"]["track"], by["EMT Part Time"]["credential"]) == ("emt", "EMT")
+    assert (by["Phlebotomy Trainee"]["track"], by["Phlebotomy Trainee"]["credential"]) == ("phlebotomy", "Will train")
+    assert by["Lab Assistant"]["credential"] == "None listed"
+    assert by["EMT Part Time"]["track_label"] == "EMT"
 
 
 @pytest.fixture
@@ -259,7 +255,7 @@ def county_seeded_app(tmp_path, monkeypatch):
                 Opening(
                     uid=uid,
                     employer_name=dept,
-                    position_title="Firefighter",
+                    position_title="EMT Part Time",
                     role_type="full_time",
                     status="open",
                     source=source,
@@ -340,7 +336,7 @@ def closed_seeded_app(tmp_path, monkeypatch):
                 Opening(
                     uid=uid,
                     employer_name=dept,
-                    position_title="Firefighter",
+                    position_title="EMT Part Time",
                     role_type="full_time",
                     status="open",
                     source="public_safety_testing",
