@@ -26,7 +26,8 @@ from .base import BaseScraper, register_scraper
 logger = logging.getLogger(__name__)
 
 PAGE = 20
-MAX_RESULTS_PER_KEYWORD = 200
+MAX_RESULTS_PER_KEYWORD = 100
+DEFAULT_TRACK_WORD = {"emt": "EMT", "phlebotomy": "phlebotomist"}
 _ID_RE = re.compile(r"^(?P<tenant>[a-z0-9_-]+)\.(?P<wd>wd\d+)/(?P<site>[A-Za-z0-9_-]+)$")
 _POSTED_RE = re.compile(r"(\d+)\+?\s+days?\s+ago", re.I)
 
@@ -74,7 +75,8 @@ class WorkdayScraper(BaseScraper):
     complete_listing = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        kwargs.setdefault("rate_limit", 4.0)
+        kwargs.setdefault("rate_limit", 6.0)
+        kwargs.setdefault("max_attempts", 2)
         super().__init__(*args, **kwargs)
         self.employer_errors: dict[str, str] = {}
 
@@ -97,9 +99,11 @@ class WorkdayScraper(BaseScraper):
         host = f"https://{tenant}.{wd}.myworkdayjobs.com"
         api = f"{host}/wday/cxs/{tenant}/{site}/jobs"
         suffix = (emp.extra.get("search_suffix") or "").strip()
-        keywords = list(emp.extra.get("keywords") or []) or sorted(
-            {k for t in emp.tracks for k in kw_by_track.get(t, [])}
-        )
+        # Workday throttles after a handful of requests per IP, so default to
+        # ONE search word per track; employers may override in the config.
+        keywords = list(emp.extra.get("keywords") or []) or [
+            DEFAULT_TRACK_WORD[t] for t in emp.tracks if t in DEFAULT_TRACK_WORD
+        ]
         seen: set[str] = set()
         out: list[dict[str, Any]] = []
         for kw in keywords:

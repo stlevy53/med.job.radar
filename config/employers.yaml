@@ -104,7 +104,7 @@ employers:
     ats_id: labcorp.wd1/External
     verified: false
     search_suffix: Washington
-    keywords: ["phlebotomist", "patient service technician"]
+    keywords: ["phlebotomist"]
     notes: >-
       Nationwide board, so searches add "Washington" to stay inside the
       result cap. Rate-limits hard (429 on first probe). Patient service
@@ -129,7 +129,7 @@ employers:
     ats: workday
     ats_id: uw.wd5/UWHires
     verified: false
-    keywords: ["phlebotomist", "EMT", "emergency department technician", "patient service technician"]
+    keywords: ["phlebotomist", "EMT"]
     notes: >-
       Harborview, UWMC Montlake + Northwest, Valley Medical Center. Site
       UWHires found by probe 2026-12-12 (6 phlebotomist matches). Covers all
@@ -169,7 +169,7 @@ employers:
     ats: workday
     ats_id: overlakemedicalcenter.wd5/Overlake_External_Career_Site
     verified: false
-    keywords: ["EMT", "emergency department technician", "phlebotomist"]
+    keywords: ["EMT", "phlebotomist"]
     notes: Bellevue.
 
   - name: Kaiser Permanente Washington
@@ -208,6 +208,7 @@ employers:
     ats_id: kingcounty
     verified: false
     county: King
+    keywords: ["EMT"]
     notes: >-
       Includes King County Medic One, which hires EMTs into its paid paramedic
       training program (2 years EMT certification required).
@@ -220,6 +221,7 @@ employers:
     ats_id: snohomish
     verified: false
     county: Snohomish
+    keywords: ["EMT", "phlebotomist"]
     notes: null
 
   - name: VA Puget Sound Health Care System

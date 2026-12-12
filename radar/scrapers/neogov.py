@@ -85,6 +85,12 @@ class NeogovScraper(BaseScraper):
     name = "neogov"
     complete_listing = False
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("rate_limit", 5.0)
+        kwargs.setdefault("max_attempts", 2)
+        kwargs.setdefault("timeout", 20)
+        super().__init__(*args, **kwargs)
+
     def scrape(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         kw_by_track = search_keywords()

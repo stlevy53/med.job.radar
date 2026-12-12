@@ -109,18 +109,6 @@ def deep() -> None:
     page = _Page(rate_limit=1.0, cache_ttl=0)
     s = page.session
 
-    print("\n=== deep: NEOGOV list endpoint ===")
-    for slug in ("kingcounty", "snohomish"):
-        url = "https://www.governmentjobs.com/careers/home/index"
-        print(url, "robots ok:", page.can_fetch(url + "?agency=" + slug))
-        resp = s.get(url, params={"agency": slug, "keywords": "EMT", "sort": "PostingDate", "isDescendingSort": "true"},
-                     headers={"X-Requested-With": "XMLHttpRequest"}, timeout=30)
-        html = resp.text
-        print(f"  status={resp.status_code} len={len(html)} job_links={html.count('/jobs/')} "
-              f"item-details={html.count('item-details-link')}")
-        for m in re.findall(r'href="(/careers/[^"]*/jobs/[^"]+)"[^>]*>([^<]{1,80})<', html)[:6]:
-            print("   ", m)
-
     print("\n=== deep: Dayforce (Bloodworks) ===")
     for url in DAYFORCE_URLS:
         try:
@@ -129,10 +117,33 @@ def deep() -> None:
             html = resp.text
             print(f"  status={resp.status_code} final={resp.url[:120]} len={len(html)} "
                   f"posting_links={html.count('/Posting/View/')} jsonld={html.count('JobPosting')}")
-            for m in sorted(set(re.findall(r'(?:/api/[A-Za-z0-9/_-]+|/Posting/View/\d+)', html)))[:10]:
+            print("    __NEXT_DATA__:", html.count("__NEXT_DATA__"), "jobPostingId:", html.count("jobPostingId"),
+                  "jobTitle:", html.count("jobTitle"), "JobReqId:", html.count("JobReqId"))
+            for key in ("jobTitle", "postingTitle", "title", "Title"):
+                titles = re.findall(r'"' + key + r'"\s*:\s*"([^"]{3,80})"', html)
+                if titles:
+                    print(f"    {key} samples:", titles[:10])
+            for m in sorted(set(re.findall(r'(/api/[A-Za-z0-9/_{}\[\]-]+)', html)))[:15]:
                 print("   ", m)
         except Exception as exc:  # noqa: BLE001
             print(f"  ERROR {type(exc).__name__}: {str(exc)[:150]}")
+
+    print("\n=== deep: NEOGOV list endpoint ===")
+    for slug in ("kingcounty",):
+        url = "https://www.governmentjobs.com/careers/home/index"
+        print(url, "robots ok:", page.can_fetch(url + "?agency=" + slug))
+        try:
+            resp = s.get(url, params={"agency": slug, "keywords": "EMT", "sort": "PostingDate", "isDescendingSort": "true"},
+                         headers={"X-Requested-With": "XMLHttpRequest"}, timeout=20)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  ERROR {type(exc).__name__}")
+            continue
+        html = resp.text
+        print(f"  status={resp.status_code} len={len(html)} job_links={html.count('/jobs/')} "
+              f"item-details={html.count('item-details-link')}")
+        for m in re.findall(r'href="(/careers/[^"]*/jobs/[^"]+)"[^>]*>([^<]{1,80})<', html)[:6]:
+            print("   ", m)
+
 
 
 def main() -> None:
@@ -140,11 +151,11 @@ def main() -> None:
     ap.add_argument("--discover", action="store_true")
     ap.add_argument("--deep", action="store_true")
     args = ap.parse_args()
+    if args.deep:
+        deep()
     run_sources()
     if args.discover:
         discover()
-    if args.deep:
-        deep()
 
 
 if __name__ == "__main__":
