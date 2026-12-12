@@ -111,10 +111,11 @@ def deep() -> None:
     from radar.scrapers import dayforce, neogov
 
     page = _Page(rate_limit=2.0, cache_ttl=0)
-    print("\n=== deep: GovernmentJobs /jobs (keyword=EMT, location=King County, WA) ===")
+    print("\n=== deep: GovernmentJobs /jobs (keyword=EMT, location=Seattle, WA, 25 mi) ===")
     try:
         text = page.fetch_text(neogov.SEARCH_URL,
-                               params={"keyword": "EMT", "location": "King County, WA", "isFiltered": "true", "page": 1},
+                               params={"keyword": "EMT", "location": "Seattle, WA", "distance": 25,
+                                       "isFiltered": "true", "page": 1},
                                headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json, text/html, */*"})
         html = neogov.unwrap(text)
         print(f"  raw_starts={text[:1]!r} len={len(text)} job-item={html.count('job-item')} "
@@ -122,6 +123,9 @@ def deep() -> None:
         import json as _json
         try:
             data = _json.loads(text)
+            print("  jobCount:", data.get("jobCount"), "isResultEmpty:", data.get("isResultEmpty"))
+            for r in neogov.parse_results(text)[:8]:
+                print("   ", r)
             print("  top-level keys:", {k: type(v).__name__ for k, v in data.items()})
             for k, v in data.items():
                 if isinstance(v, str) and len(v) > 200:

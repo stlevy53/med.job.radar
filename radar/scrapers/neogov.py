@@ -18,7 +18,7 @@ import logging
 from typing import Any, Optional
 from urllib.parse import urljoin
 
-from ._common import make_opening
+from ._common import make_opening, search_areas
 from ._parsing import clean_text, make_soup
 from .base import BaseScraper, register_scraper
 
@@ -29,7 +29,6 @@ SEARCH_URL = f"{GJ_BASE}/jobs"
 
 #: One word per track keeps requests low; the title gate does the rest.
 KEYWORDS = ("EMT", "phlebotomist")
-LOCATIONS = ("King County, WA", "Snohomish County, WA")
 MAX_PAGES = 3
 
 
@@ -43,7 +42,9 @@ def unwrap(text: str) -> str:
         data = json.loads(t)
     except ValueError:
         return text
-    for key in ("html", "Html", "view", "View", "data", "result"):
+    # Observed shape (2026-12-12): {"success", "view1": <results HTML>,
+    # "view2": <filters HTML>, ..., "jobCount"}.
+    for key in ("view1", "html", "Html", "view", "View", "data", "result"):
         if isinstance(data.get(key), str):
             return data[key]
     return max((v for v in data.values() if isinstance(v, str)), key=len, default="")
@@ -89,12 +90,14 @@ class NeogovScraper(BaseScraper):
     def scrape(self) -> list[dict[str, Any]]:
         seen: set[str] = set()
         out: list[dict[str, Any]] = []
-        for location in LOCATIONS:
+        for area in search_areas():
+            location = area.location
             for kw in KEYWORDS:
                 for page in range(1, MAX_PAGES + 1):
                     html = self.fetch_text(
                         SEARCH_URL,
-                        params={"keyword": kw, "location": location, "isFiltered": "true", "page": page},
+                        params={"keyword": kw, "location": location, "distance": area.radius_miles,
+                                "isFiltered": "true", "page": page},
                         headers={"X-Requested-With": "XMLHttpRequest",
                                  "Accept": "application/json, text/html, */*"},
                     )

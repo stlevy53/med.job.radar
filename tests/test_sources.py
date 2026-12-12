@@ -354,7 +354,7 @@ GJ_HTML = """<ul>
 def test_neogov_unwraps_json_and_parses_items():
     from radar.scrapers.neogov import parse_results, unwrap
 
-    wrapped = json.dumps({"html": GJ_HTML, "count": 3})
+    wrapped = json.dumps({"success": True, "view1": GJ_HTML, "view2": "<div>" + "x" * 5000 + "</div>", "jobCount": 3})
     assert unwrap(wrapped) == GJ_HTML
     rows = parse_results(wrapped)
     assert [r["title"] for r in rows] == ["EMT Trainee", "Accountant", "Phlebotomist"]
@@ -403,8 +403,10 @@ class _DFSession(FakeSession):
         return _Resp(self.html)
 
 
-def test_dayforce_uses_embedded_postings(tmp_path):
+def test_dayforce_uses_embedded_postings(tmp_path, monkeypatch):
     from radar.scrapers.dayforce import DayforceScraper
+
+    monkeypatch.setenv("RADAR_ENABLE_ALL_SOURCES", "1")
 
     sess = _DFSession(_portal(DF_POSTINGS), {})
     s = DayforceScraper(session=sess, rate_limit=0, cache_dir=tmp_path)
@@ -416,8 +418,10 @@ def test_dayforce_uses_embedded_postings(tmp_path):
     assert sess.calls == []  # no search POST needed
 
 
-def test_dayforce_falls_back_to_search_api(tmp_path):
+def test_dayforce_falls_back_to_search_api(tmp_path, monkeypatch):
     from radar.scrapers.dayforce import DayforceScraper
+
+    monkeypatch.setenv("RADAR_ENABLE_ALL_SOURCES", "1")
 
     calls = []
 
