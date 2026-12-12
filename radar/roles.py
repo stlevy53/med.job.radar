@@ -20,16 +20,24 @@ default to ``MA-P``. Trainee and phlebotomy-school roles are ``Will train``.
 Medical assistant roles go on the EMT track as ``MA-EMT``: an EMT can get
 the MA-EMT credential with no extra training (WAC 246-827-0530/0540), but it
 is valid **only in a licensed hospital** (or an ED under a hospital's
-licence). So: titles with a hospital signal are ``MA-EMT``; titles or
-employers that say clinic are excluded; anything unclear is
-``MA-EMT (check setting)``. Roles asking for a Certified MA (CMA, MA-C) are
-excluded: that is a different credential.
+licence). Live data showed most MA postings are clinic jobs, so the rule is
+strict (decided 2026-12-12):
+
+* title names a hospital setting, or asks for MA-EMT -> ``MA-EMT``
+* employer is a hospital system (``hospital_systems`` in employers.yaml) and
+  neither title nor employer says clinic -> ``MA-EMT (check setting)``
+* anything else (clinic networks, practices, medical groups, staffing
+  agencies) -> excluded
+
+Roles asking for a Certified MA (CMA, MA-C) are excluded: that is a different
+credential.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Optional
 
 __all__ = ["Role", "classify", "title_tracks", "TRACK_LABELS"]
@@ -106,7 +114,8 @@ _HOSPITAL_RE = re.compile(
 _CLINIC_RE = re.compile(
     r"clinic|primary\s+care|family\s+(?:medicine|practice)|pediatric|dermatolog|urgent\s+care|dental|"
     r"chiropract|optometr|ophthalm|orthodont|fertility|podiatr|med\s*spa|aesthetic|telehealth|"
-    r"medical\s+group|physicians?\b|outpatient|specialty\s+care|vein|weight\s+loss|veterinar",
+    r"medical\s+group|physicians?\b|outpatient|specialty\s+care|vein|weight\s+loss|veterinar|"
+    r"ob\s*/?\s*gyn|\bP\.?C\.?$|\bPLLC\b|\bOBCC\b|odessa\s+brown",
     _I,
 )
 MA_EMT = "MA-EMT"
@@ -163,6 +172,19 @@ def classify(title: Optional[str], employer: Optional[str] = None) -> Role:
     return Role(tracks=tuple(tracks), credential=_credential(t, tracks, employer))
 
 
+@lru_cache(maxsize=1)
+def _hospital_systems() -> Optional[re.Pattern[str]]:
+    from .employers import load_config
+
+    pats = [p for p in (load_config().get("hospital_systems") or []) if p]
+    return re.compile("|".join(f"(?:{p})" for p in pats), re.I) if pats else None
+
+
+def _is_hospital_system(employer: str) -> bool:
+    pat = _hospital_systems()
+    return bool(pat and employer and pat.search(employer.strip()))
+
+
 def _classify_ma(t: str, employer: Optional[str]) -> Role:
     """Medical assistant title with no EMT/phlebotomy signal -> MA-EMT rules."""
 
@@ -173,11 +195,13 @@ def _classify_ma(t: str, employer: Optional[str]) -> Role:
     if _MA_CERTIFIED_RE.search(t):
         return Role(tracks=tracks, excluded="Certified MA (MA-C) required")
     emp = employer or ""
-    if _HOSPITAL_RE.search(t) and not _CLINIC_RE.search(t):
-        return Role(tracks=tracks, credential=MA_EMT)
-    if _CLINIC_RE.search(t) or (_CLINIC_RE.search(emp) and not _HOSPITAL_RE.search(emp)):
+    if _CLINIC_RE.search(t) or _CLINIC_RE.search(emp):
         return Role(tracks=tracks, excluded="Clinic MA (MA-EMT is hospital-only)")
-    return Role(tracks=tracks, credential=MA_EMT_CHECK)
+    if re.search(r"\bMA[-\s]?EMT\b", t, re.I) or _HOSPITAL_RE.search(t):
+        return Role(tracks=tracks, credential=MA_EMT)
+    if _is_hospital_system(emp):
+        return Role(tracks=tracks, credential=MA_EMT_CHECK)
+    return Role(tracks=tracks, excluded="Not a hospital employer (MA-EMT is hospital-only)")
 
 
 def _credential(t: str, tracks: list[str], employer: Optional[str]) -> str:

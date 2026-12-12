@@ -58,6 +58,27 @@ search_areas:
     location: "Everett, WA"
     radius_miles: 25
 
+#: Employers that run licensed hospitals in or near King/Snohomish. MA-EMT is
+#: valid only in a hospital, so a medical assistant posting is shown only when
+#: its title names a hospital setting or its employer matches one of these
+#: (case-insensitive regexes). Their clinic arms ("... Medical Group",
+#: "... Clinic") are still excluded by the clinic rules in radar/roles.py.
+hospital_systems:
+  - "seattle children"
+  - "uw medicine|university of washington|harborview|\\buwmc\\b"
+  - "valley medical"
+  - "swedish"
+  - "providence"
+  - "multicare"
+  - "evergreen ?health"
+  - "overlake (?:medical center|hospital)|^overlake$"
+  - "virginia mason|franciscan|commonspirit|st\\.? francis"
+  - "snoqualmie valley"
+  - "cascade valley|skagit regional"
+  - "fairfax"
+  - "navos"
+  - "va puget sound|veterans health"
+
 #: "Search on Indeed" buttons on the dashboard: one per search per search
 #: area. Links only; nothing fetches indeed.com. Checked in a browser
 #: 2026-12-12: OR and quoted phrases work; parentheses and -exclusions make

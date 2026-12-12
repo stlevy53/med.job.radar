@@ -60,9 +60,19 @@
 - {title: "Emergency Department Medical Assistant", employer: Overlake Medical Center, show: true, tracks: [emt], credential: MA-EMT}
 - {title: "Medical Assistant - Inpatient Rehab Unit", show: true, tracks: [emt], credential: MA-EMT}
 - {title: "Medical Assistant - Rehab Medicine", employer: "Seattle Children's Hospital", show: true, tracks: [emt], credential: MA-EMT (check setting)}
-- {title: "OBCC Medical Assistant 0.9FTE", employer: "Seattle Children's Hospital", show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "OBCC Medical Assistant 0.9FTE", employer: "Seattle Children's Hospital", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
 - {title: "Medical Assistant", employer: Franciscan Health, show: true, tracks: [emt], credential: MA-EMT (check setting)}
-- {title: "MA-EMT", show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "Medical Assistant", show: false, reason: Not a hospital employer (MA-EMT is hospital-only)}
+- {title: "MA-EMT", show: true, tracks: [emt], credential: MA-EMT}
+- {title: "Registered Medical Assistant | Elevate Patient Care", employer: CommonSpirit Health, show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "Medical Assistant", employer: Virginia Mason Franciscan Health, show: true, tracks: [emt], credential: MA-EMT (check setting)}
+- {title: "Per Diem Medical Assistant", employer: Optum, show: false, reason: Not a hospital employer (MA-EMT is hospital-only)}
+- {title: "Medical Assistant - Redmond (32 hrs)", employer: Kaiser Permanente, show: false, reason: Not a hospital employer (MA-EMT is hospital-only)}
+- {title: "Medical Assistant - Medical Assistant", employer: Bestica, show: false, reason: Not a hospital employer (MA-EMT is hospital-only)}
+- {title: "Medical Assistant", employer: Amergis, show: false, reason: Not a hospital employer (MA-EMT is hospital-only)}
+- {title: "Per Diem Medical Assistant | Weekdays, No Weekends", employer: "Overlake Ob Gyn, PC.", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Medical Assistant", employer: Providence Medical Group, show: false, reason: Clinic MA (MA-EMT is hospital-only)}
+- {title: "Medical Assistant", employer: Overlake, show: true, tracks: [emt], credential: MA-EMT (check setting)}
 - {title: "Medical Assistant (MA)- Bellevue Primary Care (36 Hours)", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
 - {title: "Medical Assistant - RIchmond Pediatrics", show: false, reason: Clinic MA (MA-EMT is hospital-only)}
 - {title: "Medical Assistant Clinic", employer: Franciscan Medical Group, show: false, reason: Clinic MA (MA-EMT is hospital-only)}

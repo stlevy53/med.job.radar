@@ -86,7 +86,12 @@ Not done, on purpose: Medical Assistant roles (WA's MA-EMT credential may open s
 - **Phones:** below 720px each posting is a stacked card with a visible Apply button.
 - Classifier fix found while checking Indeed: Amazon's "Onsite Medical Representative" (an EMT role) and "ER … Tech" titles now count as EMT.
 
-**Decision (2026-12-12): generic Medical Assistant roles stay out.** WA's MA-EMT credential (SSB 5940, rules effective 2025-08-01, WAC 246-827-0530/0540/0550) needs only proof of an EMT credential, a diploma and a fee (no exam), but an MA-EMT may practice **only in a licensed hospital** (or an ED under a hospital's licence), within EMT scope plus vaccines, naloxone, oral glucose and IV start/removal. Most MA postings are clinic jobs needing MA-C, and MA-R cannot do phlebotomy. MA roles that include blood draws ("Medical Assistant - Phlebotomy (MA-P)") already show. Holding MA-EMT may help with the hospital ED tech roles already listed; that is the candidate's call.
+**Decision (2026-12-12, revised): hospital MA roles are in, on the EMT track.** WA's MA-EMT credential (SSB 5940; WAC 246-827-0530/0540/0550, effective 2025-08-01) needs only proof of an EMT credential, a diploma and a fee, with no exam or extra training, but is valid **only in a licensed hospital** (or an ED under a hospital's licence). A live probe found 29 in-area MA postings, almost all clinic jobs (Optum, Kaiser, private practices, staffing agencies, Seattle Children's OBCC clinic). So the rule is strict:
+- `MA-EMT`: title names a hospital setting (ED, inpatient, unit, hospital) or asks for MA-EMT.
+- `MA-EMT (check setting)`: employer matches `hospital_systems` in employers.yaml and nothing says clinic.
+- Excluded with a reason: clinic titles/employers, non-hospital employers, and Certified MA (CMA/MA-C) roles.
+
+On the 29 live postings this shows 3 (Virginia Mason Franciscan, Seattle Children's Rehab Medicine, CommonSpirit), all "check setting". Searches add "medical assistant" (Adzuna, USAJobs, NEOGOV) and "hospital medical assistant jobs" (JSearch; 6 calls/day, ~180/month of 200).
 
 ### Phase 5: Deploy + alerts ✅ built; email waits on SMTP secrets
 - Site deployed on GitHub Pages; the daily scan runs at 17:00 UTC; the DB persists between runs.
