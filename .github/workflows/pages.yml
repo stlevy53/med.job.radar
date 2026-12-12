@@ -1,0 +1,75 @@
+name: Build and deploy dashboard to GitHub Pages
+
+on:
+  # Daily refresh at 17:00 UTC so the public dashboard reflects the latest
+  # openings without manual effort. GitHub cron is UTC-only and does not observe
+  # daylight saving, so 17:00 UTC = 10:00 AM Pacific during PDT and 09:00 AM
+  # Pacific during PST. Bump to "0 18 * * *" if an exact 10:00 AM is desired in winter.
+  schedule:
+    - cron: "0 17 * * *"
+  # Manual trigger from the Actions tab or `gh workflow run pages.yml`.
+  workflow_dispatch:
+  # Rebuild whenever the default branch changes.
+  push:
+    branches: [main]
+
+# Least-privilege permissions required to publish to GitHub Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Serialize Pages deployments; let an in-progress deploy finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run scan (scrape live sources, populate the DB)
+        # API keys come from repository secrets (Settings -> Secrets and
+        # variables -> Actions). Sources whose keys are missing skip cleanly.
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
+          USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
+        # run_scan isolates per-source failures and exits 0 on success. The
+        # `|| true` guard guarantees an unexpected nonzero exit from a partial
+        # scrape never blocks building/deploying the dashboard.
+        run: python scripts/run_scan.py --no-alerts || true
+
+      - name: Build static site
+        run: python scripts/build_static.py
+
+      - name: Configure Pages
+        # `enablement: true` turns Pages on (source = GitHub Actions) if it is
+        # not already enabled for the repo.
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

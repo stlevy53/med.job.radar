@@ -1,0 +1,29 @@
+# Med Job Radar — runtime + test dependencies (Python 3.11+)
+# Pinned to recent stable releases; bump deliberately.
+
+# HTTP + HTML parsing
+requests==2.32.3
+beautifulsoup4==4.12.3
+lxml==5.3.0
+
+# Storage
+SQLAlchemy==2.0.36
+
+# Web dashboard
+Flask==3.1.0
+
+# Config
+PyYAML==6.0.2
+python-dotenv==1.0.1
+
+# Scheduling (optional in-process scheduler)
+APScheduler==3.10.4
+
+# Retries / backoff
+tenacity==9.0.0
+
+# Tests
+pytest==8.3.4
+
+# NOTE: playwright is intentionally NOT included yet. Add it only if a
+# source proves to be JS-gated (see plan).

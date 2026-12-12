@@ -1,0 +1,52 @@
+# Med Job Radar — example settings.
+#
+# Copy to config/settings.yaml and edit. Everything here is OPTIONAL and
+# DISABLED by default; the tool runs and stores data without any of it.
+# Secrets (SMTP password, Slack webhook) are better placed in .env — see
+# .env.example. Values here can reference env vars via your own loader if you
+# prefer; the shipped defaults keep alerts off until you turn them on.
+
+# Where the SQLite database lives. Overridden by the RADAR_DB_PATH env var.
+database:
+  path: data/radar.db
+
+# Scan scheduling. The scan itself is normally driven by an external scheduler
+# (Windows Task Scheduler); the optional in-process APScheduler is only used
+# when running the long-lived server.
+schedule:
+  enabled: false
+  # Cron-style time to run the daily scan (24h clock, local time).
+  cron: "0 6 * * *"        # 06:00 every day
+  # Alternatively, a simple interval in minutes (used if cron is null).
+  interval_minutes: null
+
+# Scraper politeness / robustness knobs (see radar/scrapers/base.py defaults).
+scraping:
+  rate_limit_seconds: 2.0
+  cache_ttl_seconds: 21600  # 6 hours
+  respect_robots: true
+
+# Email alerts via SMTP. Disabled unless enabled=true and creds provided.
+# Prefer setting host/user/password/webhook via .env (see .env.example).
+alerts:
+  email:
+    enabled: false
+    smtp_host: smtp.example.com
+    smtp_port: 587
+    use_tls: true
+    username: alerts@example.com
+    password: ""            # prefer SMTP_PASSWORD in .env
+    from_addr: "Med Job Radar <alerts@example.com>"
+    to_addrs:
+      - you@example.com
+
+  # Slack incoming webhook. Disabled unless enabled=true and url provided.
+  slack:
+    enabled: false
+    webhook_url: ""          # prefer SLACK_WEBHOOK_URL in .env
+
+  # Which events trigger alerts.
+  triggers:
+    on_new_opening: true
+    on_status_open: true      # status changes to open/continuous
+    on_deadline_change: true

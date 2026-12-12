@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Med Job Radar — EMT &amp; Phlebotomy Jobs, King &amp; Snohomish</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▲</span>
+      <div>
+        <h1>Med Job Radar</h1>
+        <p class="subtitle">EMT &amp; phlebotomy openings in King &amp; Snohomish counties</p>
+      </div>
+    </div>
+    <div class="meta">
+      <span class="pill pill-total" id="visible-count">{{ openings|length }}</span>
+      <span class="meta-label">openings</span>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="control search">
+      <input type="search" id="search" placeholder="Search employer, position, location…" />
+    </div>
+    {% for field, values in filters.items() %}
+    <div class="control">
+      <label>{{ filter_titles.get(field, field.replace('_', ' ')|title) }}</label>
+      <select data-filter="{{ field }}">
+        <option value="">All</option>
+        {% for v in values %}
+        <option value="{{ v }}">{{ filter_labels.get(v, v) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+    <div class="control toggles">
+      <label class="check"><input type="checkbox" id="toggle-new" /> New ({{ new_window_days }}d)</label>
+      <label class="check"><input type="checkbox" id="toggle-closing" /> Closing soon ({{ closing_soon_days }}d)</label>
+    </div>
+  </section>
+
+  <main>
+    <table id="openings" class="openings">
+      <thead>
+        <tr>
+          <th data-sort="employer_name">Employer</th>
+          <th data-sort="location">Location</th>
+          <th data-sort="position_title">Available Position</th>
+          <th data-sort="emt_requirement">EMT Requirement</th>
+          <th>Application URL</th>
+          <th data-sort="date_opened">Date Opened</th>
+          <th data-sort="nearest_deadline">Date Closing</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for op in openings %}
+        <tr
+          class="{{ 'closing-soon' if op.closing_soon else '' }}"
+          data-employer_name="{{ op.employer_name|default('', true)|lower }}"
+          data-location="{{ op.location|default('', true)|lower }}"
+          data-position_title="{{ op.position_title|default('', true)|lower }}"
+          data-role_type="{{ op.role_type|default('', true) }}"
+          data-county="{{ op.county|default('', true) }}"
+          data-emt_requirement="{{ op.emt_requirement|default('', true) }}"
+          data-status="{{ op.status|default('', true) }}"
+          data-source="{{ op.source|default('', true) }}"
+          data-date_opened="{{ op.date_opened.isoformat() if op.date_opened else '' }}"
+          data-nearest_deadline="{{ op.nearest_deadline.isoformat() if op.nearest_deadline else '' }}"
+          data-is_new="{{ '1' if op.is_new else '0' }}"
+          data-closing_soon="{{ '1' if op.closing_soon else '0' }}"
+          data-search="{{ [op.employer_name, op.position_title, op.location]|select|join(' ')|lower }}"
+        >
+          <td>
+            {{ op.employer_name }}
+            {% if op.is_new %}<span class="badge badge-new">NEW</span>{% endif %}
+          </td>
+          <td>{{ op.location or '—' }}</td>
+          <td>
+            {{ op.position_title }}
+            {% if op.role_type %}<span class="tag tag-{{ op.role_type }}">{{ filter_labels.get(op.role_type, op.role_type) }}</span>{% endif %}
+          </td>
+          <td>
+            <span class="tag tag-{{ op.emt_requirement }}">{{ op.emt_requirement_label }}</span>
+          </td>
+          <td>
+            {% if op.source_url %}
+            <a href="{{ op.source_url }}" target="_blank" rel="noopener">Apply ↗</a>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if op.date_opened %}
+            <span{% if op.date_opened_is_fallback %} title="First-seen date (posting date unavailable)"{% endif %}>{{ op.date_opened.strftime('%Y-%m-%d') }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="deadline">
+            {% if op.nearest_deadline %}{{ op.nearest_deadline.strftime('%Y-%m-%d') }}{% else %}—{% endif %}
+            {% if op.closing_soon %}<span class="badge badge-closing">Closing soon</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p id="empty" class="empty" hidden>No openings match your filters.</p>
+  </main>
+
+  <footer class="foot">
+    Generated {{ generated_at.strftime('%Y-%m-%d %H:%M UTC') }} ·
+    <a href="{{ url_for('api_openings') }}" target="_blank" rel="noopener">JSON API</a>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

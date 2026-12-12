@@ -1,0 +1,208 @@
+# Med Job Radar: seed list of King + Snohomish county employers that hire
+# EMTs and phlebotomists.
+#
+# Each entry names the hiring system (ATS) the employer posts on. Phase 2 of
+# PLAN.md builds one adapter per ATS, and each adapter reads the entries that
+# point at it.
+#
+# Schema per entry:
+#   name:        Canonical employer name (must match radar/normalize.py aliases).
+#   kind:        ambulance | hospital | blood_center | lab | plasma | government
+#   tracks:      Which of her credentials this employer typically hires for:
+#                emt, phlebotomy (one or both).
+#   careers_url: Human-facing careers page.
+#   ats:         greenhouse | workable | workday | dayforce | neogov | usajobs |
+#                null (not yet identified)
+#   ats_id:      The ATS-specific identifier (Greenhouse board token, Workday
+#                tenant/site, NEOGOV agency slug, ...). null until verified.
+#   verified:    true only after the adapter has fetched a real posting from
+#                this ats/ats_id. A wrong ID is worse than none.
+#   notes:       Anything a maintainer needs to know.
+#
+# Rule carried over from fd.job.radar: leave ats/ats_id null until confirmed.
+# Postings from employers with ats: null still arrive via the Adzuna and
+# USAJobs wide-net sources; the direct feed just makes them faster and better.
+
+#: Keywords adapters send as server-side search terms (where the ATS supports
+#: it) before the role classifier makes the final call.
+search_keywords:
+  emt: ["EMT", "emergency medical technician", "ED tech", "emergency department technician", "ambulance"]
+  phlebotomy: ["phlebotomist", "phlebotomy", "blood collection", "patient service technician", "specimen collector", "lab assistant", "donor center"]
+
+employers:
+  # --- Ambulance (EMT) -------------------------------------------------------
+  - name: American Medical Response
+    kind: ambulance
+    tracks: [emt]
+    careers_url: https://www.globalmedicalresponse.com/careers
+    ats: null
+    ats_id: null
+    verified: false
+    notes: >-
+      Teamsters Local 763. EMT postings list King and Snohomish counties
+      (Tukwila, Seattle). Parent is Global Medical Response.
+
+  - name: Tri-Med Ambulance
+    kind: ambulance
+    tracks: [emt]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Kent. BLS transport for 20+ King County fire departments.
+
+  - name: Northwest Ambulance
+    kind: ambulance
+    tracks: [emt]
+    careers_url: null
+    ats: workable
+    ats_id: null
+    verified: false
+    notes: >-
+      Mountlake Terrace (Snohomish). Posts on Workable; the apply-page
+      account slug still needs to be confirmed.
+
+  # --- Blood centers / labs (phlebotomy) -------------------------------------
+  - name: Bloodworks Northwest
+    kind: blood_center
+    tracks: [phlebotomy]
+    careers_url: https://bloodworksnw.org/careers
+    ats: dayforce
+    ats_id: bloodworks
+    verified: false
+    notes: >-
+      Title is "Blood Collection Specialist, Associate" (= phlebotomist), paid
+      training. Dayforce candidate portal; the usNN host in the URL varies
+      between links, so the adapter must not hard-code it.
+
+  - name: Interpath Laboratory
+    kind: lab
+    tracks: [phlebotomy]
+    careers_url: https://job-boards.greenhouse.io/interpath
+    ats: greenhouse
+    ats_id: interpath
+    verified: false
+    notes: Phlebotomist/Processor roles incl. Bellevue. Greenhouse public JSON API.
+
+  - name: Labcorp
+    kind: lab
+    tracks: [phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Patient service centers in both counties.
+
+  - name: Quest Diagnostics
+    kind: lab
+    tracks: [phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Patient service centers in both counties.
+
+  # --- Hospitals / health systems (both tracks) ------------------------------
+  - name: UW Medicine
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: https://www.uwmedicine.org/jobs
+    ats: workday
+    ats_id: null
+    verified: false
+    notes: >-
+      Harborview, UWMC Montlake + Northwest, Valley Medical Center. Uses
+      Workday Recruiting; tenant/site id still to be confirmed.
+
+  - name: Providence Swedish
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Swedish campuses (King) + Providence Regional Everett (Snohomish).
+
+  - name: MultiCare
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Auburn Medical Center, Covington (King).
+
+  - name: EvergreenHealth
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Kirkland (King) and Monroe (Snohomish). A public hospital district.
+
+  - name: Overlake Medical Center
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Bellevue.
+
+  - name: Kaiser Permanente Washington
+    kind: hospital
+    tracks: [phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Clinic labs across both counties.
+
+  - name: Seattle Children's
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: null
+
+  - name: Virginia Mason Franciscan Health
+    kind: hospital
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: null
+    ats_id: null
+    verified: false
+    notes: Virginia Mason Seattle, St. Francis Federal Way. Part of CommonSpirit.
+
+  # --- Government ------------------------------------------------------------
+  - name: King County
+    kind: government
+    tracks: [emt]
+    careers_url: https://kingcounty.gov/dept/dph/health-safety/health-centers-programs-services/emergency-medical-services/medic-one/employment
+    ats: neogov
+    ats_id: null
+    verified: false
+    notes: >-
+      Includes King County Medic One, which hires EMTs into its paid paramedic
+      training program (2 years EMT certification required).
+
+  - name: Snohomish County
+    kind: government
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: neogov
+    ats_id: null
+    verified: false
+    notes: null
+
+  - name: VA Puget Sound Health Care System
+    kind: government
+    tracks: [emt, phlebotomy]
+    careers_url: null
+    ats: usajobs
+    ats_id: null
+    verified: false
+    notes: Seattle campus. Pulled via the official USAJobs search API.
