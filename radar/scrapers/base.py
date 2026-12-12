@@ -19,6 +19,7 @@ pipeline can discover and instantiate them via :func:`get_scrapers`.
 from __future__ import annotations
 
 import hashlib
+import json
 import threading
 import time
 from abc import ABC, abstractmethod
@@ -38,7 +39,7 @@ from tenacity import (
 # --------------------------------------------------------------------------- #
 # Defaults
 # --------------------------------------------------------------------------- #
-USER_AGENT = "Med-Job-Radar/1.0 (+local research tool)"
+USER_AGENT = "Med-Job-Radar/1.0 (+https://github.com/stlevy53/med.job.radar)"
 DEFAULT_RATE_LIMIT_SECONDS = 2.0
 DEFAULT_CACHE_TTL_SECONDS = 6 * 60 * 60  # 6 hours
 DEFAULT_CACHE_DIR = Path("data/cache")
@@ -144,6 +145,18 @@ class BaseScraper(ABC):
     #: Registry key and value stored in ``Opening.source``. Must be set.
     name: str = ""
 
+    #: ``True`` when one scrape returns *every* open posting from this source
+    #: (an employer's full job board). The pipeline then marks a posting closed
+    #: the first scan it is missing. Keyword-search APIs that return only the
+    #: top N matches set this ``False``; their postings close only after going
+    #: unseen for :data:`radar.pipeline.PARTIAL_SOURCE_STALE_DAYS` days.
+    complete_listing: bool = True
+
+    #: ``True`` for documented, keyed APIs we have a usage agreement with
+    #: (USAJobs, Adzuna, JSearch). robots.txt governs crawlers, not API
+    #: clients, so these skip the robots check. Everything else respects it.
+    official_api: bool = False
+
     def __init__(
         self,
         session: Optional[requests.Session] = None,
@@ -214,6 +227,61 @@ class BaseScraper(ABC):
             # robots.txt missing/unreadable -> default allow (standard practice).
             return True
         return parser.can_fetch(USER_AGENT, url)
+
+    def fetch_json(
+        self,
+        url: str,
+        *,
+        method: str = "GET",
+        params: Optional[dict[str, Any]] = None,
+        headers: Optional[dict[str, str]] = None,
+        json_body: Optional[Any] = None,
+        force_refresh: Optional[bool] = None,
+    ) -> Any:
+        """Fetch a JSON API response and return the parsed body.
+
+        Same politeness stack as :meth:`get` (cache, robots unless
+        :attr:`official_api`, rate limit, retries). The cache key covers
+        method, URL, params and body but never headers, so API keys passed in
+        headers are not part of any on-disk file name. Keys passed as query
+        params (Adzuna) only appear inside a SHA-256 digest.
+        """
+
+        bypass = self.force_refresh if force_refresh is None else force_refresh
+        prepared = requests.Request(method.upper(), url, params=params).prepare()
+        full_url = prepared.url or url
+        cache_key = f"{method.upper()} {full_url} {json.dumps(json_body, sort_keys=True)}"
+
+        if not bypass:
+            cached = self._read_cache(cache_key)
+            if cached is not None:
+                return json.loads(cached)
+
+        if self.respect_robots and not self.official_api and not self.can_fetch(url):
+            raise PermissionError(f"robots.txt disallows fetching: {url}")
+
+        self._respect_rate_limit(urlparse(url).netloc)
+        retryer = Retrying(
+            retry=retry_if_exception_type((requests.RequestException, TransientHTTPError)),
+            stop=stop_after_attempt(self.max_attempts),
+            wait=wait_exponential(multiplier=1, min=1, max=30),
+            reraise=True,
+        )
+
+        def _call() -> str:
+            resp = self.session.request(
+                method.upper(), url, params=params, headers=headers,
+                json=json_body, timeout=self.timeout,
+            )
+            if resp.status_code in RETRYABLE_STATUS:
+                raise TransientHTTPError(f"{resp.status_code} for {urlparse(url).netloc}")
+            resp.raise_for_status()
+            return resp.text
+
+        text = retryer(_call)
+        data = json.loads(text)
+        self._write_cache(cache_key, text)
+        return data
 
     # ---- robots.txt ---------------------------------------------------- #
     def _get_robots(self, url: str) -> Optional[RobotFileParser]:

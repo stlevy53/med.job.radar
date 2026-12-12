@@ -57,6 +57,10 @@ EMPLOYER_ALIASES: dict[str, str] = {
     "swedish medical center": "Providence Swedish",
     "va puget sound": "VA Puget Sound Health Care System",
     "va puget sound health care system": "VA Puget Sound Health Care System",
+    # USAJobs reports the VA by its administration; in King/Snohomish that
+    # is always the Puget Sound system (Seattle campus).
+    "veterans health administration": "VA Puget Sound Health Care System",
+    "veterans affairs, veterans health administration": "VA Puget Sound Health Care System",
 }
 
 
@@ -194,19 +198,24 @@ def normalize_and_dedupe(openings: list[dict]) -> list[dict]:
         if "employer_name" in opening:
             opening["employer_name"] = canonicalize_employer_name(opening.get("employer_name", ""))
 
-    # 2) Cluster by (canonical employer, role_type, city) + fuzzy title.
+    # 2) Cluster by (canonical employer, city) + compatible role_type + fuzzy
+    #    title. role_type "other" (unstated) is compatible with any value:
+    #    an employer board often omits it where an aggregator states it.
     clusters: list[list[dict]] = []
-    index: dict[tuple[str, str, str], list[list[dict]]] = {}
+    index: dict[tuple[str, str], list[list[dict]]] = {}
 
     for opening in openings:
         employer = (opening.get("employer_name") or "").lower()
-        role = (opening.get("role_type") or "").lower()
+        role = (opening.get("role_type") or "other").lower()
         city = " ".join((opening.get("city") or "").lower().split())
         title = opening.get("position_title") or ""
-        bucket = index.setdefault((employer, role, city), [])
+        bucket = index.setdefault((employer, city), [])
 
         placed = False
         for cluster in bucket:
+            roles = {(o.get("role_type") or "other").lower() for o in cluster} - {"other"}
+            if role != "other" and roles and role not in roles:
+                continue
             if _titles_match(cluster[0].get("position_title") or "", title):
                 cluster.append(opening)
                 placed = True

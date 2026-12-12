@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import timedelta
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional, Sequence
 
@@ -143,6 +144,11 @@ def _collect_scrapers(
     return scrapers
 
 
+#: A posting from a partial-listing source (keyword-search APIs that return
+#: only the top N matches) is marked closed after this many days unseen.
+PARTIAL_SOURCE_STALE_DAYS = 14
+
+
 def _run_scrapers(
     scrapers: Sequence[Any], result: ScanResult
 ) -> tuple[list[dict[str, Any]], set[str]]:
@@ -265,7 +271,18 @@ def run_scan(
         session.commit()
 
         if mark_closed and succeeded_sources:
-            _mark_closed(session, succeeded_sources, run_started, result)
+            partial = {
+                getattr(s, "name", "") for s in scraper_list
+                if not getattr(s, "complete_listing", True)
+            }
+            _mark_closed(session, succeeded_sources - partial, run_started, result)
+            if succeeded_sources & partial:
+                _mark_closed(
+                    session,
+                    succeeded_sources & partial,
+                    run_started - timedelta(days=PARTIAL_SOURCE_STALE_DAYS),
+                    result,
+                )
             session.commit()
     finally:
         session.close()
@@ -293,14 +310,18 @@ def _mark_closed(
     run_started: datetime,
     result: ScanResult,
 ) -> None:
-    """Mark openings not seen this run (for scanned sources) as ``closed``.
+    """Mark openings last seen before ``run_started`` as ``closed``.
 
     Only sources that scraped successfully are considered, so a failed source
     never causes its openings to be closed en masse. Already-closed rows are
-    left untouched.
+    left untouched. For partial-listing sources the caller passes a cutoff
+    :data:`PARTIAL_SOURCE_STALE_DAYS` earlier than the run start.
     """
 
     from .models import Status
+
+    if not succeeded_sources:
+        return
 
     stale = (
         session.query(Opening)

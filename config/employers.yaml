@@ -29,6 +29,17 @@ search_keywords:
   emt: ["EMT", "emergency medical technician", "ED tech", "emergency department technician", "ambulance"]
   phlebotomy: ["phlebotomist", "phlebotomy", "blood collection", "patient service technician", "specimen collector", "lab assistant", "donor center"]
 
+#: Search centers for keyword APIs (USAJobs, Adzuna, JSearch). These APIs
+#: search a city + radius, not a county, so results spill into Pierce and
+#: Kitsap; the pipeline's King/Snohomish gate trims them.
+search_areas:
+  - name: Seattle
+    location: "Seattle, WA"
+    radius_miles: 25
+  - name: Everett
+    location: "Everett, WA"
+    radius_miles: 25
+
 employers:
   # --- Ambulance (EMT) -------------------------------------------------------
   - name: American Medical Response
@@ -54,13 +65,13 @@ employers:
   - name: Northwest Ambulance
     kind: ambulance
     tracks: [emt]
-    careers_url: null
+    careers_url: https://apply.workable.com/northwest-ambulance/
     ats: workable
-    ats_id: null
+    ats_id: northwest-ambulance
     verified: false
     notes: >-
-      Mountlake Terrace (Snohomish). Posts on Workable; the apply-page
-      account slug still needs to be confirmed.
+      Mountlake Terrace (Snohomish); EMT, paramedic, dispatch and cabulance
+      roles on one board, so the title gate matters here.
 
   # --- Blood centers / labs (phlebotomy) -------------------------------------
   - name: Bloodworks Northwest
