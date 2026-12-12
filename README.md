@@ -78,10 +78,20 @@ GitHub runner daily at 17:00 UTC (and on every push to `main`), bakes the
 dashboard to static files, and deploys to
 `https://stlevy53.github.io/med.job.radar/`.
 
-API keys for the Adzuna and USAJobs sources go in **repository secrets**
-(`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`, `USAJOBS_USER_AGENT`,
-`JSEARCH_API_KEY`).
-Sources with missing keys skip cleanly. CI runs with `--no-alerts`.
+API keys for the Adzuna, USAJobs and JSearch sources go in **repository
+secrets** (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`,
+`USAJOBS_USER_AGENT`, `JSEARCH_API_KEY`).
+
+### Daily email
+
+The scheduled run emails new postings (grouped by EMT / Phlebotomy, with
+credential, pay and apply links) when these secrets are set: `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `ALERT_TO` (comma-separated),
+optionally `ALERT_FROM`. Gmail: `smtp.gmail.com`, port `587`, your Gmail
+address, and an app password (needs 2-Step Verification). Code pushes never
+send email. Check the setup by pushing to a `probe/email-test` branch, which
+sends one sample email.
+Sources with missing keys skip cleanly. 
 
 ## Data model
 

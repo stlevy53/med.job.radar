@@ -190,3 +190,87 @@ def test_send_alerts_dispatches_both(monkeypatch):
     assert result["slack"] is True
     assert len(sent_email) == 1
     assert len(slack_calls) == 1
+
+
+# --------------------------------------------------------------------------- #
+# Phase 5: job-seeker email
+# --------------------------------------------------------------------------- #
+import json as _json
+
+
+def _job(title, employer="Labcorp", city="Seattle", county="King", source="jsearch", raw=None, status="open"):
+    return {"position_title": title, "employer_name": employer, "city": city, "county": county,
+            "source": source, "raw_json": _json.dumps(raw or {}), "status": status,
+            "role_type": "full_time", "source_url": f"https://example.com/{title.replace(' ', '-')}"}
+
+
+def _scan(*ops):
+    r = ScanResult()
+    r.new_openings = list(ops)
+    return r
+
+
+def test_email_groups_by_track_and_filters_like_dashboard():
+    scan = _scan(
+        _job("EMT Part Time", "Pioneer Human Services"),
+        _job("Phlebotomist", raw={"salary": [24, 30, "HOUR"]}),
+        _job("Volunteer EMT", "Vashon Island Fire & Rescue"),
+        _job("Phlebotomist II", city="Juanita"),
+        _job("Phlebotomist III", status="closed"),
+    )
+    subject, body = alerts.compose_message(scan, {"on_new_opening": True})
+    assert subject == "Med Job Radar: 3 new jobs (1 EMT, 2 Phlebotomy)"
+    assert "Volunteer EMT" not in body and "Phlebotomist III" not in body
+    assert "EMT (1)" in body and "PHLEBOTOMY (2)" in body
+    assert "Credential: MA-P · Pay: $24–$30/hr" in body
+    assert "Kirkland" in body  # neighborhood mapped like the dashboard
+    assert "stlevy53.github.io/med.job.radar" in body
+
+
+def test_email_nothing_when_only_hidden_roles():
+    scan = _scan(_job("Registered Nurse - ED"), _job("Volunteer EMT"))
+    assert alerts.compose_message(scan, {"on_new_opening": True}) is None
+
+
+def test_email_html_has_clickable_titles():
+    html = alerts.compose_html(_scan(_job("Phlebotomist")), {"on_new_opening": True})
+    assert '<a href="https://example.com/Phlebotomist">Phlebotomist</a>' in html
+
+
+def test_default_triggers_are_new_only(monkeypatch):
+    for k in ("SMTP_HOST", "SLACK_WEBHOOK_URL"):
+        monkeypatch.delenv(k, raising=False)
+    cfg = alerts.load_alert_config({})
+    assert cfg.triggers == {"on_new_opening": True, "on_status_open": False, "on_deadline_change": False}
+
+
+def test_send_email_attaches_html(monkeypatch):
+    sent = {}
+
+    class FakeSMTP:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def starttls(self): pass
+        def login(self, u, p): pass
+        def send_message(self, msg): sent["msg"] = msg
+
+    monkeypatch.setattr(alerts.smtplib, "SMTP", FakeSMTP)
+    cfg = alerts.EmailConfig(enabled=True, host="h", port=587, use_tls=True, username="u",
+                             password="p", from_addr="a@x", to_addrs=["b@x"])
+    assert alerts.send_email(cfg, "s", "plain", "<p>html</p>")
+    types = [part.get_content_type() for part in sent["msg"].iter_parts()]
+    assert types == ["text/plain", "text/html"]
+
+
+def test_example_placeholders_never_used(monkeypatch):
+    monkeypatch.setenv("SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.delenv("ALERT_TO", raising=False)
+    monkeypatch.delenv("ALERT_FROM", raising=False)
+    monkeypatch.delenv("SMTP_USERNAME", raising=False)
+    cfg = alerts.load_alert_config({"alerts": {"email": {
+        "smtp_host": "smtp.example.com", "to_addrs": ["you@example.com"],
+        "from_addr": "Med Job Radar <alerts@example.com>", "username": "alerts@example.com"}}})
+    assert cfg.email.to_addrs == []
+    assert cfg.email.from_addr is None and cfg.email.username is None
+    assert not cfg.email.active  # no recipient -> nothing sent

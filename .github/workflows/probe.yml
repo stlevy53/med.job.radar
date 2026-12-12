@@ -29,3 +29,15 @@ jobs:
           USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
           JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
         run: python scripts/probe_sources.py --deep
+      # Push to a probe/email* branch to send one sample email with the
+      # configured SMTP secrets (format and delivery check).
+      - name: Send test email
+        if: contains(github.ref_name, 'email')
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+        run: python scripts/send_test_email.py

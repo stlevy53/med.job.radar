@@ -86,13 +86,19 @@ Not done, on purpose: Medical Assistant roles (WA's MA-EMT credential may open s
 - **Phones:** below 720px each posting is a stacked card with a visible Apply button.
 - Classifier fix found while checking Indeed: Amazon's "Onsite Medical Representative" (an EMT role) and "ER … Tech" titles now count as EMT.
 
-**Open decision:** Medical Assistant roles. WA's MA-EMT credential may let EMTs work some of them; they are not searched or shown today.
+**Decision (2026-12-12): generic Medical Assistant roles stay out.** WA's MA-EMT credential (SSB 5940, rules effective 2025-08-01, WAC 246-827-0530/0540/0550) needs only proof of an EMT credential, a diploma and a fee (no exam), but an MA-EMT may practice **only in a licensed hospital** (or an ED under a hospital's licence), within EMT scope plus vaccines, naloxone, oral glucose and IV start/removal. Most MA postings are clinic jobs needing MA-C, and MA-R cannot do phlebotomy. MA roles that include blood draws ("Medical Assistant - Phlebotomy (MA-P)") already show. Holding MA-EMT may help with the hospital ED tech roles already listed; that is the candidate's call.
 
-### Phase 5: Deploy + alerts
-- Create the repo's Pages site (same workflow as fd.job.radar).
-- Add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `USAJOBS_API_KEY`, `USAJOBS_USER_AGENT`, `JSEARCH_API_KEY` as repository secrets.
-- Optional: daily email of NEW postings to the candidate (SMTP secrets + drop `--no-alerts` in CI).
-- Consider twice-daily scans: hospital and lab postings fill faster than fire department ones.
+### Phase 5: Deploy + alerts ✅ built; email waits on SMTP secrets
+- Site deployed on GitHub Pages; the daily scan runs at 17:00 UTC; the DB persists between runs.
+- API keys are repository secrets; push runs skip Adzuna and JSearch to save their free tiers.
+- **Daily email of new postings** (`radar/alerts.py`):
+  - Grouped by track (EMT / Phlebotomy), each with credential, stated pay, employment type, deadline, apply link, and a link to the dashboard. Plain text plus an HTML version with clickable titles.
+  - Runs through the same role filter, neighborhood mapping and closed-posting rule as the dashboard, so it never lists a job the site hides.
+  - New postings only by default; status/deadline changes are off.
+  - Sent only from the scheduled run or a manual run, and only when a saved DB was restored (a fresh DB would make every posting "new").
+  - Ignores the example.com placeholders in `settings.example.yaml`, so missing secrets mean no email rather than mail to a placeholder.
+  - `scripts/send_test_email.py` sends a sample; pushing to a `probe/email*` branch runs it in CI.
+- **Needs:** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `ALERT_TO` (and optionally `ALERT_FROM`) as repository secrets. For Gmail: `smtp.gmail.com`, port 587, the full Gmail address, and a 16-character app password (requires 2-Step Verification).
 
 ## Not doing
 - **Scraping indeed.com, LinkedIn or ZipRecruiter directly.** Their terms forbid automated access, Indeed's robots.txt blocks job pages, and plain requests get Indeed's security-check page. Indeed coverage comes from JSearch (phase 2) and the "Search on Indeed" buttons (phase 4) instead.

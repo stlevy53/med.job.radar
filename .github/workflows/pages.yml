@@ -58,13 +58,22 @@ jobs:
       # Push-triggered runs (code changes) skip the quota-limited APIs when a
       # saved DB exists: their postings stay from the last full scan, and the
       # free tiers (Adzuna 250/day, JSearch 200/month) go to the daily scan.
-      - name: Choose sources
+      # Email goes out only from the daily schedule or a manual run, and only
+      # when a saved DB was restored: a fresh DB would make every posting
+      # "new" and send them all at once.
+      - name: Choose sources and alerts
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ -f data/radar.db ]; then
             echo "RADAR_SKIP_SOURCES=adzuna,jsearch" >> "$GITHUB_ENV"
             echo "Push run with saved DB: skipping adzuna, jsearch"
           else
             echo "Full scan (event=${{ github.event_name }}, db present: $([ -f data/radar.db ] && echo yes || echo no))"
+          fi
+          if [ "${{ github.event_name }}" != "push" ] && [ -f data/radar.db ]; then
+            echo "RADAR_SEND_ALERTS=1" >> "$GITHUB_ENV"
+            echo "Alerts: on"
+          else
+            echo "Alerts: off for this run"
           fi
 
       - name: Run scan (scrape live sources, populate the DB)
@@ -76,10 +85,23 @@ jobs:
           USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
           USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
           JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
+          # Email alerts (all optional; email stays off until SMTP_HOST and
+          # ALERT_TO are set).
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
         # run_scan isolates per-source failures and exits 0 on success. The
         # `|| true` guard guarantees an unexpected nonzero exit from a partial
         # scrape never blocks building/deploying the dashboard.
-        run: python scripts/run_scan.py --no-alerts --report-filtered || true
+        run: |
+          if [ "${RADAR_SEND_ALERTS:-0}" = "1" ]; then
+            python scripts/run_scan.py --report-filtered || true
+          else
+            python scripts/run_scan.py --no-alerts --report-filtered || true
+          fi
 
       - name: Save database
         if: always()
