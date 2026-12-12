@@ -105,6 +105,9 @@ On the 29 live postings this shows 3 (Virginia Mason Franciscan, Seattle Childre
   - `scripts/send_test_email.py` sends a sample; pushing to a `probe/email*` branch runs it in CI.
 - **Needs:** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `ALERT_TO` (and optionally `ALERT_FROM`) as repository secrets. For Gmail: `smtp.gmail.com`, port 587, the full Gmail address, and a 16-character app password (requires 2-Step Verification).
 
+### Phase 6: Apply Kit 💤 proposed, not started
+A shared, AI-powered page where the candidate pastes a posting and gets a fit check, tailored resume, cover note, screening answers and a tracker, running on her own Claude account with her resume in private storage. Full plan, open checks and questions: **[docs/APPLY_KIT_PLAN.md](docs/APPLY_KIT_PLAN.md)**. Waiting on the candidate's go-ahead.
+
 ## Not doing
 - **Scraping indeed.com, LinkedIn or ZipRecruiter directly.** Their terms forbid automated access, Indeed's robots.txt blocks job pages, and plain requests get Indeed's security-check page. Indeed coverage comes from JSearch (phase 2) and the "Search on Indeed" buttons (phase 4) instead.
 - **Paramedic-only roles.** Out of scope for her credentials (King County Medic One is the exception: it hires EMTs into paid paramedic training, so it stays in).
