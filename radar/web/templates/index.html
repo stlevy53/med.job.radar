@@ -39,8 +39,19 @@
     <div class="control toggles">
       <label class="check"><input type="checkbox" id="toggle-new" /> New ({{ new_window_days }}d)</label>
       <label class="check"><input type="checkbox" id="toggle-closing" /> Closing soon ({{ closing_soon_days }}d)</label>
+      <label class="check"><input type="checkbox" id="toggle-pay" /> Pay listed</label>
     </div>
   </section>
+
+  {% if indeed_searches %}
+  <section class="indeed" aria-label="Search on Indeed">
+    <span class="indeed-label">Also search Indeed:</span>
+    {% for s in indeed_searches %}
+    <a class="indeed-btn track-{{ s.track }}" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.label }} near {{ s.area }} ↗</a>
+    {% endfor %}
+    <span class="indeed-note">Opens a live Indeed search (25-mile radius, last 14 days). Indeed searches by distance, so it can include Pierce and Kitsap jobs.</span>
+  </section>
+  {% endif %}
 
   <main>
     <table id="openings" class="openings">
@@ -48,11 +59,13 @@
         <tr>
           <th data-sort="employer_name">Employer</th>
           <th data-sort="location">Location</th>
-          <th data-sort="position_title">Available Position</th>
-          <th data-sort="emt_requirement">EMT Requirement</th>
-          <th>Application URL</th>
-          <th data-sort="date_opened">Date Opened</th>
-          <th data-sort="nearest_deadline">Date Closing</th>
+          <th data-sort="position_title">Position</th>
+          <th data-sort="track">Track</th>
+          <th data-sort="credential">Credential</th>
+          <th data-sort="pay_sort">Pay</th>
+          <th>Apply</th>
+          <th data-sort="date_opened">Posted</th>
+          <th data-sort="nearest_deadline">Closing</th>
         </tr>
       </thead>
       <tbody>
@@ -64,38 +77,40 @@
           data-position_title="{{ op.position_title|default('', true)|lower }}"
           data-role_type="{{ op.role_type|default('', true) }}"
           data-county="{{ op.county|default('', true) }}"
-          data-emt_requirement="{{ op.emt_requirement|default('', true) }}"
-          data-status="{{ op.status|default('', true) }}"
+          data-track="{{ op.track|default('', true) }}"
+          data-credential="{{ op.credential|default('', true) }}"
           data-source="{{ op.source|default('', true) }}"
+          data-pay="{{ '1' if op.pay else '0' }}"
+          data-pay_sort="{{ op.pay|default('', true) }}"
           data-date_opened="{{ op.date_opened.isoformat() if op.date_opened else '' }}"
           data-nearest_deadline="{{ op.nearest_deadline.isoformat() if op.nearest_deadline else '' }}"
           data-is_new="{{ '1' if op.is_new else '0' }}"
           data-closing_soon="{{ '1' if op.closing_soon else '0' }}"
-          data-search="{{ [op.employer_name, op.position_title, op.location]|select|join(' ')|lower }}"
+          data-search="{{ [op.employer_name, op.position_title, op.location, op.credential]|select|join(' ')|lower }}"
         >
-          <td>
+          <td class="cell-employer">
             {{ op.employer_name }}
             {% if op.is_new %}<span class="badge badge-new">NEW</span>{% endif %}
           </td>
-          <td>{{ op.location or '—' }}</td>
-          <td>
+          <td data-label="Where">{{ op.location or '—' }}</td>
+          <td class="cell-position">
             {{ op.position_title }}
-            {% if op.role_type %}<span class="tag tag-{{ op.role_type }}">{{ filter_labels.get(op.role_type, op.role_type) }}</span>{% endif %}
+            {% if op.role_type and op.role_type != 'other' %}<span class="tag tag-{{ op.role_type }}">{{ filter_labels.get(op.role_type, op.role_type) }}</span>{% endif %}
           </td>
-          <td>
-            <span class="tag tag-{{ op.emt_requirement }}">{{ op.emt_requirement_label }}</span>
-          </td>
-          <td>
+          <td data-label="Track"><span class="tag track-{{ op.track }}">{{ op.track_label }}</span></td>
+          <td data-label="Credential"><span class="cred" title="Best guess from the job title; check the posting">{{ op.credential or '—' }}</span></td>
+          <td class="pay" data-label="Pay">{{ op.pay or '—' }}</td>
+          <td class="nowrap cell-apply">
             {% if op.source_url %}
             <a href="{{ op.source_url }}" target="_blank" rel="noopener">Apply ↗</a>
             {% else %}—{% endif %}
           </td>
-          <td>
+          <td class="nowrap" data-label="Posted">
             {% if op.date_opened %}
             <span{% if op.date_opened_is_fallback %} title="First-seen date (posting date unavailable)"{% endif %}>{{ op.date_opened.strftime('%Y-%m-%d') }}</span>
             {% else %}—{% endif %}
           </td>
-          <td class="deadline">
+          <td class="deadline nowrap" data-label="Closing">
             {% if op.nearest_deadline %}{{ op.nearest_deadline.strftime('%Y-%m-%d') }}{% else %}—{% endif %}
             {% if op.closing_soon %}<span class="badge badge-closing">Closing soon</span>{% endif %}
           </td>
@@ -108,6 +123,8 @@
 
   <footer class="foot">
     Generated {{ generated_at.strftime('%Y-%m-%d %H:%M UTC') }} ·
+    Credentials are a best guess from the job title; check each posting ·
+    Pay shown only when the employer states it ·
     <a href="{{ url_for('api_openings') }}" target="_blank" rel="noopener">JSON API</a>
   </footer>
 

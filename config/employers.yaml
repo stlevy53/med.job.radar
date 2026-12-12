@@ -56,6 +56,20 @@ search_areas:
     location: "Everett, WA"
     radius_miles: 25
 
+#: "Search on Indeed" buttons on the dashboard: one per search per search
+#: area. Links only; nothing fetches indeed.com. Checked in a browser
+#: 2026-12-12: OR and quoted phrases work; parentheses and -exclusions make
+#: Indeed return zero results, so don't use them.
+indeed_searches:
+  posted_within_days: 14
+  searches:
+    - label: EMT jobs
+      track: emt
+      query: 'EMT OR "emergency medical technician" OR "ED tech" OR "emergency department technician"'
+    - label: Phlebotomy jobs
+      track: phlebotomy
+      query: 'phlebotomist OR phlebotomy OR "blood collection"'
+
 employers:
   # --- Ambulance (EMT) -------------------------------------------------------
   - name: American Medical Response

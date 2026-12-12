@@ -100,9 +100,9 @@ def test_index_renders_new_columns(seeded_app):
     client = seeded_app.test_client()
     html = client.get("/").get_data(as_text=True)
     # New column headers.
-    for header in ("Employer", "Location", "Available Position",
-                   "Application URL", "Date Opened", "Date Closing"):
-        assert header in html
+    for header in ("Employer", "Location", "Position", "Track", "Credential",
+                   "Pay", "Apply", "Posted", "Closing"):
+        assert f">{header}</th>" in html
     # Combined location string.
     assert "Seattle, King County, WA" in html
     assert "Tacoma, Pierce County, WA" in html
@@ -147,12 +147,34 @@ def test_api_default_sort_by_date_closing(seeded_app):
     assert depts == ["Alpha Fire Dept", "Beta Fire Dept"]
 
 
-def test_api_filters_by_status(seeded_app):
-    client = seeded_app.test_client()
-    resp = client.get("/api/openings?status=open")
-    data = resp.get_json()
-    assert data["count"] == 1
-    assert data["openings"][0]["employer_name"] == "Alpha Fire Dept"
+def test_closed_postings_are_hidden(seeded_app):
+    from radar import db
+    from radar.models import Opening
+
+    session = db.get_session()
+    try:
+        row = session.query(Opening).filter_by(employer_name="Beta Fire Dept").one()
+        row.status = "closed"
+        session.commit()
+    finally:
+        session.close()
+    data = seeded_app.test_client().get("/api/openings").get_json()
+    assert [o["employer_name"] for o in data["openings"]] == ["Alpha Fire Dept"]
+
+
+def test_indeed_buttons_render(seeded_app):
+    html = seeded_app.test_client().get("/").get_data(as_text=True)
+    assert "Also search Indeed" in html
+    assert "EMT jobs near Seattle" in html and "Phlebotomy jobs near Everett" in html
+    assert "https://www.indeed.com/jobs?q=" in html
+    assert "-paramedic" not in html  # exclusions make Indeed return nothing
+
+
+def test_new_columns_render(seeded_app):
+    html = seeded_app.test_client().get("/").get_data(as_text=True)
+    for header in ("Track", "Credential", "Pay", "Posted", "Closing"):
+        assert f">{header}</th>" in html
+    assert "EMT Requirement" not in html
 
 
 def test_api_closing_soon_filter(seeded_app):

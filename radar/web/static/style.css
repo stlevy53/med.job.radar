@@ -142,9 +142,32 @@ table.openings {
 .tag-status-continuous { color: #7dd3fc; }
 .tag-status-upcoming { color: var(--closing); }
 .tag-status-closed { color: var(--muted); }
-.tag-emt_required { color: #f0abfc; }
-.tag-paramedic_required { color: #fca5a5; }
-.tag-not_listed { color: var(--muted); }
+.track-emt { color: #fca5a5; }
+.track-phlebotomy { color: #93c5fd; }
+.track-both { color: #f0abfc; }
+.cred { font-size: 13px; white-space: nowrap; }
+td.pay { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.nowrap { white-space: nowrap; }
+
+.indeed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 28px 14px;
+}
+.indeed-label { color: var(--muted); font-size: 13px; margin-right: 4px; }
+.indeed-btn {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+.indeed-btn:hover { border-color: var(--accent); }
+.indeed-note { color: var(--muted); font-size: 12px; flex-basis: 100%; }
 
 .openings a { color: var(--accent); text-decoration: none; }
 .openings a:hover { text-decoration: underline; }
@@ -158,3 +181,28 @@ table.openings {
   border-top: 1px solid var(--border);
 }
 .foot a { color: var(--accent); text-decoration: none; }
+
+
+/* Phones: each posting becomes a stacked card so the Apply link is visible
+   without sideways scrolling. Sorting stays available on wider screens. */
+@media (max-width: 720px) {
+  .openings thead { display: none; }
+  .openings, .openings tbody, .openings tr, .openings td { display: block; width: 100%; }
+  .openings tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .openings tr[hidden] { display: none; }
+  .openings td { padding: 2px 0; border: none; white-space: normal; }
+  .openings td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .openings td.cell-employer { font-weight: 600; font-size: 15px; }
+  .openings td.cell-position { margin-bottom: 4px; }
+  .openings td.cell-apply { margin-top: 6px; }
+  .openings td.cell-apply a {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+  }
+}

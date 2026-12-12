@@ -44,6 +44,8 @@ _EMT_RE = re.compile(
     | event\s+medic
     | emergency\s+medical\s+responder
     | \bsite\s+medic
+    | on-?site\s+medical\s+representative     # Amazon OMR: requires EMT
+    | \bER\b[\w\s/-]{0,15}\btech\b             # "ER Med Surg Tech"
     """,
     _I,
 )

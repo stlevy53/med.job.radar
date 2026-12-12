@@ -125,6 +125,8 @@ class AdzunaScraper(BaseScraper):
                             "id": job.get("id"),
                             "salary_min": job.get("salary_min"),
                             "salary_max": job.get("salary_max"),
+                            # "1" = Adzuna's estimate; the dashboard only shows stated pay.
+                            "salary_predicted": job.get("salary_is_predicted"),
                         },
                     )
                     if op:

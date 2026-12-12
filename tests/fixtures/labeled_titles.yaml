@@ -19,6 +19,10 @@
 - {title: "On-Site Construction EMT | First Response & Safety", show: true, tracks: [emt], credential: EMT}
 - {title: "On-Site EMT /Paramedic", show: true, tracks: [emt], credential: EMT}
 - {title: "On-Site Emergency Medical Responder | Construction Safety", show: true, tracks: [emt], credential: EMT or EMR}
+- {title: "Onsite Medical Representative", employer: Amazon.com Services LLC, show: true, tracks: [emt], credential: EMT}
+- {title: "ER Med Surg Tech 2026-1119", show: true, tracks: [emt], credential: EMT}
+- {title: "Phlebotomist Instructor", show: false, reason: Teaching role}
+- {title: "Registered Nurse EMS - Per Diem", show: false, reason: none}
 
 - {title: "Phlebotomist", show: true, tracks: [phlebotomy], credential: MA-P}
 - {title: "Phlebotomist I", show: true, tracks: [phlebotomy], credential: MA-P}

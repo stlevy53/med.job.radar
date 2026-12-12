@@ -77,11 +77,16 @@ Also in this phase:
 
 Not done, on purpose: Medical Assistant roles (WA's MA-EMT credential may open some to EMTs) are not searched or shown yet. Decide in Phase 4.
 
-### Phase 4: Dashboard
-- Columns: Employer, Location, Position, Track, Credential, Employment type, Pay (when listed), Posted, Closing.
-- Filters: Track, Credential, County, Employment type, NEW.
-- Replace the EMT Requirement column.
-- **"Search on Indeed" buttons:** pre-filtered links that open a live Indeed search, so she sees everything Indeed has (including what JSearch misses) and can set Indeed's own email alerts. One set per track (EMT, phlebotomy) per search center (Seattle, Everett), with title keywords, radius, job type and posted-within filters baked in. Indeed's location filter is a city + radius, not a county, so these links will show some Pierce/Kitsap jobs; label them so that's clear. Links are built from a small config block, not hard-coded, and each is opened in a browser to confirm the filters apply before shipping.
+### Phase 4: Dashboard ✅ done
+- **Columns:** Employer, Location, Position (with employment-type tag), Track, Credential, Pay, Apply, Posted, Closing. The fire-era EMT Requirement column and `radar/requirements.py` are gone.
+- **Filters:** Track, Credential, Employment type, County, Source, plus New / Closing soon / **Pay listed** toggles.
+- **Pay:** shown only when the employer states it (JSearch, USAJobs, and Adzuna rows where `salary_is_predicted` is 0). Adzuna estimates are never shown. Sorts by hourly equivalent (yearly ÷ 2,080).
+- **Closed postings hidden** from the page and API (the DB now persists, so they would pile up).
+- **"Search on Indeed" buttons:** EMT and Phlebotomy, near Seattle and near Everett, 25-mile radius, last 14 days, newest first, with a note that Indeed can include Pierce/Kitsap jobs. Queries checked in a browser on 2026-12-12: `OR` and quoted phrases work; parentheses and `-exclusions` make Indeed return zero results, so they are not used.
+- **Phones:** below 720px each posting is a stacked card with a visible Apply button.
+- Classifier fix found while checking Indeed: Amazon's "Onsite Medical Representative" (an EMT role) and "ER … Tech" titles now count as EMT.
+
+**Open decision:** Medical Assistant roles. WA's MA-EMT credential may let EMTs work some of them; they are not searched or shown today.
 
 ### Phase 5: Deploy + alerts
 - Create the repo's Pages site (same workflow as fd.job.radar).

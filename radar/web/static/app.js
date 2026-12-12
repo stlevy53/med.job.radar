@@ -13,6 +13,7 @@
   );
   var toggleNew = document.getElementById("toggle-new");
   var toggleClosing = document.getElementById("toggle-closing");
+  var togglePay = document.getElementById("toggle-pay");
   var countEl = document.getElementById("visible-count");
   var emptyEl = document.getElementById("empty");
 
@@ -28,6 +29,7 @@
       });
       if (show && toggleNew.checked && row.dataset.is_new !== "1") show = false;
       if (show && toggleClosing.checked && row.dataset.closing_soon !== "1") show = false;
+      if (show && togglePay && togglePay.checked && row.dataset.pay !== "1") show = false;
       row.hidden = !show;
       if (show) visible++;
     });
@@ -65,6 +67,7 @@
   selects.forEach(function (s) { s.addEventListener("change", applyFilters); });
   toggleNew.addEventListener("change", applyFilters);
   toggleClosing.addEventListener("change", applyFilters);
+  if (togglePay) togglePay.addEventListener("change", applyFilters);
 
   Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th) {
     var key = th.dataset.sort;

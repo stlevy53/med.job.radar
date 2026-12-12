@@ -24,17 +24,18 @@ from ..db import get_session
 from ..locations import derive_county
 from ..locations import normalize_city
 from ..models import ROLE_TYPE_LABELS, Opening
+from ..indeed import indeed_searches
+from ..pay import format_pay, pay_sort_key
 from ..roles import TRACK_LABELS, classify
-from ..requirements import (
-    EMT_REQUIREMENT_LABELS,
-    EMT_REQUIREMENT_ORDER,
-    classify_emt_requirement,
-)
 
 NEW_WINDOW_DAYS = 7
 CLOSING_SOON_DAYS = 14
 
-FILTER_FIELDS = ("status", "role_type", "source", "county", "emt_requirement")
+FILTER_FIELDS = ("track", "credential", "role_type", "county", "source")
+
+#: Fixed display order for the Track and Credential filters.
+TRACK_ORDER = ("emt", "phlebotomy", "both")
+CREDENTIAL_ORDER = ("EMT", "EMT or EMR", "MA-P", "EMT + MA-P", "Will train", "None listed")
 
 
 def _utcnow() -> datetime:
@@ -111,12 +112,9 @@ def _annotate(openings: list[dict[str, Any]], today: Optional[date] = None) -> l
         row["credential"] = role.credential
         # "Location" column: readable city/county/state combination.
         row["location"] = _format_location(row)
-        # Derived EMT/Paramedic certification requirement (no DB column).
-        requirement = classify_emt_requirement(
-            op.get("position_title") or "", op.get("raw_json")
-        )
-        row["emt_requirement"] = requirement
-        row["emt_requirement_label"] = EMT_REQUIREMENT_LABELS[requirement]
+        # Pay only when the employer stated it (never Adzuna estimates).
+        row["pay"] = format_pay(op.get("source"), op.get("raw_json"))
+        row["pay_sort"] = pay_sort_key(row["pay"])
         # "Date Opened" column: prefer date_posted, fall back to first_seen.
         date_posted = op.get("date_posted")
         if isinstance(date_posted, date):
@@ -173,7 +171,12 @@ def _load_openings() -> list[dict[str, Any]]:
         rows = [row.to_dict() for row in session.query(Opening).all()]
     finally:
         session.close()
-    shown = [r for r in _annotate(rows) if r.get("role_shown")]
+    # Closed postings can't be applied to; with the DB now persisted between
+    # runs they would pile up, so the dashboard and API leave them out.
+    shown = [
+        r for r in _annotate(rows)
+        if r.get("role_shown") and (r.get("status") or "").lower() != "closed"
+    ]
     return _sort_by_deadline(_drop_past_closed(shown))
 
 
@@ -235,18 +238,23 @@ def create_app(config: Optional[dict[str, Any]] = None) -> Flask:
         filters: dict[str, list[str]] = {}
         for field in FILTER_FIELDS:
             values = _distinct(openings, field)
-            if field == "emt_requirement":
-                values = [v for v in EMT_REQUIREMENT_ORDER if v in values]
+            if field == "track":
+                values = [v for v in TRACK_ORDER if v in values]
+            elif field == "credential":
+                values = [v for v in CREDENTIAL_ORDER if v in values] + sorted(
+                    v for v in values if v not in CREDENTIAL_ORDER)
             filters[field] = values
         return render_template(
             "index.html",
             openings=openings,
             filters=filters,
-            filter_labels={**ROLE_TYPE_LABELS, **EMT_REQUIREMENT_LABELS},
+            filter_labels={**ROLE_TYPE_LABELS, **TRACK_LABELS},
             filter_titles={
-                "emt_requirement": "EMT Requirement",
+                "track": "Track",
+                "credential": "Credential",
                 "role_type": "Employment Type",
             },
+            indeed_searches=indeed_searches(),
             new_window_days=NEW_WINDOW_DAYS,
             closing_soon_days=CLOSING_SOON_DAYS,
             generated_at=_utcnow(),
