@@ -51,7 +51,8 @@ employers:
     verified: false
     notes: >-
       Teamsters Local 763. EMT postings list King and Snohomish counties
-      (Tukwila, Seattle). Parent is Global Medical Response.
+      (Tukwila, Seattle). Parent is Global Medical Response. iCIMS
+      (amr-careers-gmr.icims.com); no adapter, covered by Adzuna/JSearch.
 
   - name: Tri-Med Ambulance
     kind: ambulance
@@ -68,7 +69,7 @@ employers:
     careers_url: https://apply.workable.com/northwest-ambulance/
     ats: workable
     ats_id: northwest-ambulance
-    verified: false
+    verified: true  # live fetch 2026-12-12
     notes: >-
       Mountlake Terrace (Snohomish); EMT, paramedic, dispatch and cabulance
       roles on one board, so the title gate matters here.
@@ -80,7 +81,7 @@ employers:
     careers_url: https://bloodworksnw.org/careers
     ats: dayforce
     ats_id: bloodworks
-    verified: false
+    verified: false  # careers page links us241 and usr58 Dayforce hosts (probe 2026-12-12)
     notes: >-
       Title is "Blood Collection Specialist, Associate" (= phlebotomist), paid
       training. Dayforce candidate portal; the usNN host in the URL varies
@@ -92,26 +93,31 @@ employers:
     careers_url: https://job-boards.greenhouse.io/interpath
     ats: greenhouse
     ats_id: interpath
-    verified: false
+    verified: true  # live fetch 2026-12-12: 17 phlebotomy postings, none in-area that day
     notes: Phlebotomist/Processor roles incl. Bellevue. Greenhouse public JSON API.
 
   - name: Labcorp
     kind: lab
     tracks: [phlebotomy]
-    careers_url: null
-    ats: null
-    ats_id: null
+    careers_url: https://careers.labcorp.com/
+    ats: workday
+    ats_id: labcorp.wd1/External
     verified: false
-    notes: Patient service centers in both counties.
+    search_suffix: Washington
+    notes: >-
+      Nationwide board, so searches add "Washington" to stay inside the
+      result cap. Patient service centers in both counties.
 
   - name: Quest Diagnostics
     kind: lab
     tracks: [phlebotomy]
-    careers_url: null
+    careers_url: https://careers.questdiagnostics.com/
     ats: null
     ats_id: null
     verified: false
-    notes: Patient service centers in both counties.
+    notes: >-
+      Oracle Recruiting Cloud (hdox.fa.us6.oraclecloud.com, site CX_1); no
+      adapter yet, covered by Adzuna/JSearch.
 
   # --- Hospitals / health systems (both tracks) ------------------------------
   - name: UW Medicine
@@ -155,20 +161,20 @@ employers:
   - name: Overlake Medical Center
     kind: hospital
     tracks: [emt, phlebotomy]
-    careers_url: null
-    ats: null
-    ats_id: null
+    careers_url: https://www.overlakehospital.org/careers
+    ats: workday
+    ats_id: overlakemedicalcenter.wd5/Overlake_External_Career_Site
     verified: false
     notes: Bellevue.
 
   - name: Kaiser Permanente Washington
     kind: hospital
     tracks: [phlebotomy]
-    careers_url: null
+    careers_url: https://www.kaiserpermanentejobs.org/
     ats: null
     ats_id: null
     verified: false
-    notes: Clinic labs across both counties.
+    notes: Taleo (kp.taleo.net); no adapter, covered by Adzuna/JSearch.
 
   - name: Seattle Children's
     kind: hospital
@@ -194,8 +200,9 @@ employers:
     tracks: [emt]
     careers_url: https://kingcounty.gov/dept/dph/health-safety/health-centers-programs-services/emergency-medical-services/medic-one/employment
     ats: neogov
-    ats_id: null
+    ats_id: kingcounty
     verified: false
+    county: King
     notes: >-
       Includes King County Medic One, which hires EMTs into its paid paramedic
       training program (2 years EMT certification required).
@@ -203,10 +210,11 @@ employers:
   - name: Snohomish County
     kind: government
     tracks: [emt, phlebotomy]
-    careers_url: null
+    careers_url: https://www.governmentjobs.com/careers/snohomish
     ats: neogov
-    ats_id: null
+    ats_id: snohomish
     verified: false
+    county: Snohomish
     notes: null
 
   - name: VA Puget Sound Health Care System

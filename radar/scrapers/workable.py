@@ -34,8 +34,14 @@ class WorkableScraper(BaseScraper):
         for emp in employers_for_ats("workable"):
             data = self.fetch_json(API.format(slug=emp.ats_id))
             jobs = data.get("jobs") or []
+            # The widget lists a multi-site job once per site; merge by URL so
+            # one posting yields one row, placed at its in-area site if any.
+            by_url: dict[str, list[dict[str, Any]]] = {}
             for job in jobs:
-                cands = [(job.get("city"), _state(job.get("state")))]
+                by_url.setdefault(job.get("url") or job.get("shortlink") or "", []).append(job)
+            for group in by_url.values():
+                job = group[0]
+                cands = [(j.get("city"), _state(j.get("state"))) for j in group]
                 cands += [
                     (loc.get("city"), _state(loc.get("region")))
                     for loc in job.get("locations") or []

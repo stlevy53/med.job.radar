@@ -27,4 +27,4 @@ jobs:
           USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
           USAJOBS_USER_AGENT: ${{ secrets.USAJOBS_USER_AGENT }}
           JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
-        run: python scripts/probe_sources.py --discover
+        run: python scripts/probe_sources.py --deep

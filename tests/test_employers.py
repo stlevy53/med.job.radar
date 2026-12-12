@@ -31,8 +31,8 @@ def test_employers_for_ats_skips_missing_ids():
     greenhouse = employers_for_ats("greenhouse")
     assert [e.name for e in greenhouse] == ["Interpath Laboratory"]
     assert [e.name for e in employers_for_ats("workable")] == ["Northwest Ambulance"]
-    # UW Medicine is on Workday but has no confirmed site id yet.
-    assert employers_for_ats("workday") == []
+    # UW Medicine is on Workday but has no confirmed site id yet, so skipped.
+    assert [e.name for e in employers_for_ats("workday")] == ["Labcorp", "Overlake Medical Center"]
 
 
 def test_search_keywords_cover_both_tracks():

@@ -15,7 +15,14 @@ from radar.scrapers.adzuna import AdzunaScraper, _queries
 from radar.scrapers.greenhouse import GreenhouseScraper
 from radar.scrapers.jsearch import JSearchScraper
 from radar.scrapers.usajobs import USAJobsScraper
+from radar.scrapers.neogov import NeogovScraper
 from radar.scrapers.workable import WorkableScraper
+from radar.scrapers.workday import (
+    WorkdayScraper,
+    location_from_path,
+    parse_ats_id,
+    posted_on_to_date,
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -105,6 +112,16 @@ WORKABLE = {
          "url": "https://apply.workable.com/j/18DD8676C8", "city": "Everett", "state": "Washington"},
     ],
 }
+
+
+def test_workable_merges_multi_site_job(tmp_path):
+    board = {"jobs": [
+        {"title": "EMT Educator", "url": "https://apply.workable.com/j/C29", "city": "Fife", "state": "Washington"},
+        {"title": "EMT Educator", "url": "https://apply.workable.com/j/C29", "city": "Mountlake Terrace", "state": "Washington"},
+    ]}
+    s, _ = _make(WorkableScraper, {"widget/accounts/northwest-ambulance": board}, tmp_path)
+    ops = s.scrape()
+    assert len(ops) == 1 and ops[0]["city"] == "Mountlake Terrace"
 
 
 def test_workable_keeps_emt_drops_dispatch(tmp_path):
@@ -284,3 +301,68 @@ def test_partial_source_not_closed_on_first_miss(temp_db):
         session.commit()
     r3 = run([_Src("search", [], False)])
     assert {o["source"] for o in r3.closed_openings} == {"search"}
+
+
+# --------------------------------------------------------------------------- #
+# Workday
+# --------------------------------------------------------------------------- #
+def test_workday_helpers():
+    assert parse_ats_id("labcorp.wd1/External") == ("labcorp", "wd1", "External")
+    with pytest.raises(ValueError):
+        parse_ats_id("labcorp/External")
+    assert location_from_path("/job/Mountlake-Terrace-WA/Phlebotomist_R1") == ("Mountlake Terrace", "WA")
+    today = date(2026, 12, 12)
+    assert posted_on_to_date("Posted Today", today) == today
+    assert posted_on_to_date("Posted Yesterday", today) == date(2026, 12, 11)
+    assert posted_on_to_date("Posted 3 Days Ago", today) == date(2026, 12, 9)
+    assert posted_on_to_date("Posted 30+ Days Ago", today) is None
+
+
+def _workday(params):
+    return {"total": 2, "jobPostings": [
+        {"title": "Phlebotomist", "externalPath": "/job/Bellevue-WA/Phlebotomist_R100",
+         "locationsText": "Bellevue, WA", "postedOn": "Posted Today", "bulletFields": ["R100"]},
+        {"title": "Registered Nurse", "externalPath": "/job/Bellevue-WA/RN_R101",
+         "locationsText": "Bellevue, WA", "postedOn": "Posted Today"},
+    ]}
+
+
+def test_workday_posts_search_and_builds_urls(tmp_path):
+    s, sess = _make(WorkdayScraper, {"/wday/cxs/": _workday}, tmp_path)
+    ops = s.scrape()
+    urls = {o["source_url"] for o in ops}
+    assert "https://overlakemedicalcenter.wd5.myworkdayjobs.com/Overlake_External_Career_Site/job/Bellevue-WA/Phlebotomist_R100" in urls
+    assert all(o["position_title"] == "Phlebotomist" for o in ops)  # RN dropped
+    assert all(c["method"] == "POST" for c in sess.calls)
+    assert WorkdayScraper.complete_listing is False
+
+
+# --------------------------------------------------------------------------- #
+# NEOGOV
+# --------------------------------------------------------------------------- #
+NEOGOV_HTML = """<html><body><ul>
+<li><a class="item-details-link" href="/careers/kingcounty/jobs/111/emt-trainee">EMT Trainee</a></li>
+<li><a class="item-details-link" href="/careers/kingcounty/jobs/222/accountant">Accountant</a></li>
+</ul></body></html>"""
+
+
+class _HtmlSession(FakeSession):
+    def get(self, url, timeout=None):
+        if "robots.txt" in url:
+            return _Resp("", 404)
+        self.calls.append({"method": "GET", "url": url})
+        return _Resp(NEOGOV_HTML)
+
+    def request(self, method, url, **kw):
+        return self.get(url)
+
+
+def test_neogov_parses_links_and_applies_county(tmp_path):
+    sess = _HtmlSession({})
+    s = NeogovScraper(session=sess, rate_limit=0, cache_dir=tmp_path)
+    ops = s.scrape()
+    titles = {o["position_title"] for o in ops}
+    assert titles == {"EMT Trainee"}
+    king = [o for o in ops if o["employer_name"] == "King County"][0]
+    assert king["county"] == "King"
+    assert king["source_url"].startswith("https://www.governmentjobs.com/careers/kingcounty/jobs/111")
