@@ -106,45 +106,35 @@ DAYFORCE_URLS = [
 
 
 def deep() -> None:
-    page = _Page(rate_limit=1.0, cache_ttl=0)
-    s = page.session
+    """Show raw shapes for the two HTML-ish sources so parsers can be checked."""
 
-    print("\n=== deep: Dayforce (Bloodworks) ===")
-    for url in DAYFORCE_URLS:
-        try:
-            print(url, "robots ok:", page.can_fetch(url))
-            resp = s.get(url, timeout=30, allow_redirects=True)
-            html = resp.text
-            print(f"  status={resp.status_code} final={resp.url[:120]} len={len(html)} "
-                  f"posting_links={html.count('/Posting/View/')} jsonld={html.count('JobPosting')}")
-            print("    __NEXT_DATA__:", html.count("__NEXT_DATA__"), "jobPostingId:", html.count("jobPostingId"),
-                  "jobTitle:", html.count("jobTitle"), "JobReqId:", html.count("JobReqId"))
-            for key in ("jobTitle", "postingTitle", "title", "Title"):
-                titles = re.findall(r'"' + key + r'"\s*:\s*"([^"]{3,80})"', html)
-                if titles:
-                    print(f"    {key} samples:", titles[:10])
-            for m in sorted(set(re.findall(r'(/api/[A-Za-z0-9/_{}\[\]-]+)', html)))[:15]:
-                print("   ", m)
-        except Exception as exc:  # noqa: BLE001
-            print(f"  ERROR {type(exc).__name__}: {str(exc)[:150]}")
+    from radar.scrapers import dayforce, neogov
 
-    print("\n=== deep: NEOGOV list endpoint ===")
-    for slug in ("kingcounty",):
-        url = "https://www.governmentjobs.com/careers/home/index"
-        print(url, "robots ok:", page.can_fetch(url + "?agency=" + slug))
-        try:
-            resp = s.get(url, params={"agency": slug, "keywords": "EMT", "sort": "PostingDate", "isDescendingSort": "true"},
-                         headers={"X-Requested-With": "XMLHttpRequest"}, timeout=20)
-        except Exception as exc:  # noqa: BLE001
-            print(f"  ERROR {type(exc).__name__}")
-            continue
-        html = resp.text
-        print(f"  status={resp.status_code} len={len(html)} job_links={html.count('/jobs/')} "
-              f"item-details={html.count('item-details-link')}")
-        for m in re.findall(r'href="(/careers/[^"]*/jobs/[^"]+)"[^>]*>([^<]{1,80})<', html)[:6]:
-            print("   ", m)
+    page = _Page(rate_limit=2.0, cache_ttl=0)
+    print("\n=== deep: GovernmentJobs /jobs (keyword=EMT, location=King County, WA) ===")
+    try:
+        text = page.fetch_text(neogov.SEARCH_URL,
+                               params={"keyword": "EMT", "location": "King County, WA", "isFiltered": "true", "page": 1},
+                               headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json, text/html, */*"})
+        html = neogov.unwrap(text)
+        print(f"  raw_starts={text[:1]!r} len={len(text)} job-item={html.count('job-item')} "
+              f"job-details-link={html.count('job-details-link')}")
+        for r in neogov.parse_results(text)[:10]:
+            print("   ", r)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ERROR {type(exc).__name__}: {str(exc)[:200]}")
 
-
+    print("\n=== deep: Dayforce __NEXT_DATA__ (bloodworks) ===")
+    try:
+        html = page.get("https://jobs.dayforcehcm.com/en-US/bloodworks/CANDIDATEPORTAL")
+        nd = dayforce.next_data(html) or {}
+        print("  query keys:", [str((q.get("queryKey") or [""])[0]) for q in dayforce._queries(nd)])
+        info = dayforce.site_info(nd)
+        print("  site-info:", {k: info.get(k) for k in ("clientNamespace", "careerSiteXRefCode", "cultureCode", "jobBoardId")})
+        emb = dayforce.embedded_postings(nd)
+        print(f"  embedded postings: {len(emb)}", (sorted(emb[0].keys())[:25] if emb else ""))
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ERROR {type(exc).__name__}: {str(exc)[:200]}")
 
 def main() -> None:
     ap = argparse.ArgumentParser()

@@ -16,6 +16,7 @@ from ._parsing import classify_role_type, parse_city_state, parse_date, tidy_tit
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "source_disabled",
     "SearchArea",
     "search_areas",
     "env",
@@ -48,6 +49,18 @@ def search_areas() -> list[SearchArea]:
         {"name": "Seattle", "location": "Seattle, WA", "radius_miles": 25}
     ]
     return [SearchArea(a) for a in raw]
+
+
+def source_disabled(name: str) -> Optional[str]:
+    """Return the reason a source is switched off in employers.yaml, or None.
+
+    Set ``RADAR_ENABLE_ALL_SOURCES=1`` to ignore the list (probe runs).
+    """
+
+    if os.environ.get("RADAR_ENABLE_ALL_SOURCES") == "1":
+        return None
+    reason = (load_config().get("disabled_sources") or {}).get(name)
+    return str(reason) if reason else None
 
 
 def env(*names: str) -> Optional[dict[str, str]]:

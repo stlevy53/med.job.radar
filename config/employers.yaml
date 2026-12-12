@@ -29,6 +29,14 @@ search_keywords:
   emt: ["EMT", "emergency medical technician", "ED tech", "emergency department technician", "ambulance"]
   phlebotomy: ["phlebotomist", "phlebotomy", "blood collection", "patient service technician", "specimen collector", "lab assistant", "donor center"]
 
+#: Sources switched off, with the reason. The code stays so a source can be
+#: turned back on by deleting its line. RADAR_ENABLE_ALL_SOURCES=1 overrides.
+disabled_sources:
+  workday: >-
+    Workday answers HTTP 429 to the first request from GitHub Actions runners
+    (probes 2026-12-12, 3 tenants, minimal request counts). Workday postings
+    still arrive via Adzuna and JSearch.
+
 #: Search centers for keyword APIs (USAJobs, Adzuna, JSearch). These APIs
 #: search a city + radius, not a county, so results spill into Pierce and
 #: Kitsap; the pipeline's King/Snohomish gate trims them.
@@ -208,7 +216,6 @@ employers:
     ats_id: kingcounty
     verified: false
     county: King
-    keywords: ["EMT"]
     notes: >-
       Includes King County Medic One, which hires EMTs into its paid paramedic
       training program (2 years EMT certification required).
@@ -221,7 +228,6 @@ employers:
     ats_id: snohomish
     verified: false
     county: Snohomish
-    keywords: ["EMT", "phlebotomist"]
     notes: null
 
   - name: VA Puget Sound Health Care System

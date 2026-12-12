@@ -19,7 +19,7 @@ from datetime import date, timedelta
 from typing import Any, Optional
 
 from ..employers import Employer, employers_for_ats, search_keywords
-from ._common import make_opening, pick_location
+from ._common import make_opening, pick_location, source_disabled
 from ._parsing import parse_city_state
 from .base import BaseScraper, register_scraper
 
@@ -81,6 +81,10 @@ class WorkdayScraper(BaseScraper):
         self.employer_errors: dict[str, str] = {}
 
     def scrape(self) -> list[dict[str, Any]]:
+        reason = source_disabled(self.name)
+        if reason:
+            logger.info("workday: disabled (%s)", reason)
+            return []
         out: list[dict[str, Any]] = []
         kw_by_track = search_keywords()
         employers = employers_for_ats("workday")

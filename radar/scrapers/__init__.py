@@ -12,6 +12,6 @@ workday, usajobs, adzuna, neogov, dayforce). Add each new module to the import
 list below when it lands.
 """
 
-from . import adzuna, greenhouse, jsearch, neogov, usajobs, workable, workday  # noqa: F401
+from . import adzuna, dayforce, greenhouse, jsearch, neogov, usajobs, workable, workday  # noqa: F401
 
-__all__ = ["adzuna", "greenhouse", "jsearch", "neogov", "usajobs", "workable", "workday"]
+__all__ = ["adzuna", "dayforce", "greenhouse", "jsearch", "neogov", "usajobs", "workable", "workday"]

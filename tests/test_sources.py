@@ -327,7 +327,8 @@ def _workday(params):
     ]}
 
 
-def test_workday_posts_search_and_builds_urls(tmp_path):
+def test_workday_posts_search_and_builds_urls(tmp_path, monkeypatch):
+    monkeypatch.setenv("RADAR_ENABLE_ALL_SOURCES", "1")
     s, sess = _make(WorkdayScraper, {"/wday/cxs/": _workday}, tmp_path)
     ops = s.scrape()
     urls = {o["source_url"] for o in ops}
@@ -338,31 +339,101 @@ def test_workday_posts_search_and_builds_urls(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# NEOGOV
+# NEOGOV (GovernmentJobs site-wide search)
 # --------------------------------------------------------------------------- #
-NEOGOV_HTML = """<html><body><ul>
-<li><a class="item-details-link" href="/careers/kingcounty/jobs/111/emt-trainee">EMT Trainee</a></li>
-<li><a class="item-details-link" href="/careers/kingcounty/jobs/222/accountant">Accountant</a></li>
-</ul></body></html>"""
+GJ_HTML = """<ul>
+<li class="job-item"><a class="job-details-link" href="/jobs/111-c/emt-trainee">EMT Trainee</a>
+  <div class="job-organization">King County</div><span class="job-location">Seattle, WA</span></li>
+<li class="job-item"><a class="job-details-link" href="/jobs/222-c/accountant">Accountant</a>
+  <div class="job-organization">King County</div><span class="job-location">Seattle, WA</span></li>
+<li class="job-item"><a class="job-details-link" href="/jobs/333-c/phlebotomist">Phlebotomist</a>
+  <div class="job-organization">Snohomish Health District</div><span class="job-location">Everett, WA</span></li>
+</ul>"""
 
 
-class _HtmlSession(FakeSession):
+def test_neogov_unwraps_json_and_parses_items():
+    from radar.scrapers.neogov import parse_results, unwrap
+
+    wrapped = json.dumps({"html": GJ_HTML, "count": 3})
+    assert unwrap(wrapped) == GJ_HTML
+    rows = parse_results(wrapped)
+    assert [r["title"] for r in rows] == ["EMT Trainee", "Accountant", "Phlebotomist"]
+    assert rows[2]["org"] == "Snohomish Health District"
+    assert rows[0]["url"] == "https://www.governmentjobs.com/jobs/111-c/emt-trainee"
+
+
+def test_neogov_scrape_filters_and_dedupes(tmp_path):
+    s, sess = _make(NeogovScraper, {"governmentjobs.com/jobs": GJ_HTML}, tmp_path)
+    ops = s.scrape()
+    assert sorted(o["position_title"] for o in ops) == ["EMT Trainee", "Phlebotomist"]
+    emt = [o for o in ops if o["position_title"] == "EMT Trainee"][0]
+    assert (emt["employer_name"], emt["city"]) == ("King County", "Seattle")
+    assert sess.calls[0]["params"]["keyword"] == "EMT"
+    assert sess.calls[0]["headers"]["X-Requested-With"] == "XMLHttpRequest"
+
+
+# --------------------------------------------------------------------------- #
+# Dayforce (Bloodworks)
+# --------------------------------------------------------------------------- #
+def _portal(postings_embedded):
+    queries = [{"queryKey": ["site-info"], "state": {"data": {"result": {
+        "clientNamespace": "bloodworks", "careerSiteXRefCode": "CANDIDATEPORTAL",
+        "cultureCode": "en-US", "jobBoardId": 7}}}}]
+    if postings_embedded:
+        queries.append({"queryKey": ["job-postings"], "state": {"data": {"jobPostings": postings_embedded}}})
+    nd = {"props": {"pageProps": {"dehydratedState": {"queries": queries}}}}
+    return f'<html><script id="__NEXT_DATA__" type="application/json">{json.dumps(nd)}</script></html>'
+
+
+DF_POSTINGS = [
+    {"jobPostingId": 501, "jobTitle": "Blood Collection Specialist, Associate",
+     "postingLocations": [{"city": "Lynnwood", "state": "WA"}], "postingStartTimestampUTC": "2026-12-05T00:00:00Z"},
+    {"jobPostingId": 502, "jobTitle": "Courier", "postingLocations": [{"city": "Seattle", "state": "WA"}]},
+]
+
+
+class _DFSession(FakeSession):
+    def __init__(self, html, api):
+        super().__init__({"/api/geo/bloodworks/jobposting/search": api})
+        self.html = html
+
     def get(self, url, timeout=None):
         if "robots.txt" in url:
             return _Resp("", 404)
-        self.calls.append({"method": "GET", "url": url})
-        return _Resp(NEOGOV_HTML)
-
-    def request(self, method, url, **kw):
-        return self.get(url)
+        return _Resp(self.html)
 
 
-def test_neogov_parses_links_and_applies_county(tmp_path):
-    sess = _HtmlSession({})
-    s = NeogovScraper(session=sess, rate_limit=0, cache_dir=tmp_path)
+def test_dayforce_uses_embedded_postings(tmp_path):
+    from radar.scrapers.dayforce import DayforceScraper
+
+    sess = _DFSession(_portal(DF_POSTINGS), {})
+    s = DayforceScraper(session=sess, rate_limit=0, cache_dir=tmp_path)
     ops = s.scrape()
-    titles = {o["position_title"] for o in ops}
-    assert titles == {"EMT Trainee"}
-    king = [o for o in ops if o["employer_name"] == "King County"][0]
-    assert king["county"] == "King"
-    assert king["source_url"].startswith("https://www.governmentjobs.com/careers/kingcounty/jobs/111")
+    assert [o["position_title"] for o in ops] == ["Blood Collection Specialist, Associate"]
+    op = ops[0]
+    assert (op["city"], op["state"]) == ("Lynnwood", "WA")
+    assert op["source_url"] == "https://jobs.dayforcehcm.com/en-US/bloodworks/CANDIDATEPORTAL/jobs/501"
+    assert sess.calls == []  # no search POST needed
+
+
+def test_dayforce_falls_back_to_search_api(tmp_path):
+    from radar.scrapers.dayforce import DayforceScraper
+
+    calls = []
+
+    def api(params):
+        calls.append(1)
+        return {"jobPostings": DF_POSTINGS if len(calls) == 1 else [], "maxCount": 2}
+
+    sess = _DFSession(_portal(None), api)
+    s = DayforceScraper(session=sess, rate_limit=0, cache_dir=tmp_path)
+    ops = s.scrape()
+    assert len(ops) == 1
+    assert sess.calls[0]["method"] == "POST"
+    assert len(calls) == 1  # stopped at maxCount
+
+
+def test_workday_disabled_by_config(tmp_path, monkeypatch):
+    monkeypatch.delenv("RADAR_ENABLE_ALL_SOURCES", raising=False)
+    s, sess = _make(WorkdayScraper, {"/wday/cxs/": _workday}, tmp_path)
+    assert s.scrape() == [] and sess.calls == []

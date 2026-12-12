@@ -1,82 +1,77 @@
-"""NEOGOV / GovernmentJobs agency boards (public pages, no key).
+"""NEOGOV / GovernmentJobs.com site-wide search (public, no key).
 
-``ats_id`` is the agency slug from ``governmentjobs.com/careers/<slug>``.
-The public careers page renders its job list in the browser, so this calls
-the same list endpoint the page loads (``/careers/home/index`` with an
-``X-Requested-With`` header), which returns an HTML fragment of job links.
-Searches each agency once per keyword. The employer entry's ``county``
-(extra field) is applied when a posting gives no city.
+GovernmentJobs hosts most public employers here: King and Snohomish
+counties, cities, health districts, and public hospital districts
+(EvergreenHealth, Valley Medical). Searching the whole site by keyword and
+county catches all of them in a few requests, instead of one agency at a time.
+
+The site renders its results in the browser; this calls the same list
+endpoint the page loads (``/jobs`` with ``X-Requested-With``), which returns
+an HTML fragment (sometimes wrapped in JSON) of ``li.job-item`` entries.
+Partial listing: keyword matches only, capped pages.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any, Optional
-from urllib.parse import quote_plus, urljoin
+from urllib.parse import urljoin
 
-from ..employers import employers_for_ats, search_keywords
 from ._common import make_opening
-from ._parsing import clean_text, extract_job_postings, make_soup, parse_city_state
+from ._parsing import clean_text, make_soup
 from .base import BaseScraper, register_scraper
 
 logger = logging.getLogger(__name__)
 
 GJ_BASE = "https://www.governmentjobs.com"
+SEARCH_URL = f"{GJ_BASE}/jobs"
+
+#: One word per track keeps requests low; the title gate does the rest.
+KEYWORDS = ("EMT", "phlebotomist")
+LOCATIONS = ("King County, WA", "Snohomish County, WA")
+MAX_PAGES = 3
 
 
-LIST_URL = f"{GJ_BASE}/careers/home/index"
+def unwrap(text: str) -> str:
+    """Return the HTML fragment whether the endpoint sent HTML or JSON."""
+
+    t = (text or "").lstrip()
+    if not t.startswith("{"):
+        return text
+    try:
+        data = json.loads(t)
+    except ValueError:
+        return text
+    for key in ("html", "Html", "view", "View", "data", "result"):
+        if isinstance(data.get(key), str):
+            return data[key]
+    return max((v for v in data.values() if isinstance(v, str)), key=len, default="")
 
 
-def search_url(slug: str, keyword: str) -> str:
-    """Human-facing search page (used as the page URL for relative links)."""
+def parse_results(html: str) -> list[dict[str, Optional[str]]]:
+    """Return ``[{title, url, org, location}]`` from a results fragment."""
 
-    return f"{GJ_BASE}/careers/{slug}?keywords={quote_plus(keyword)}"
-
-
-def list_params(slug: str, keyword: str) -> dict[str, str]:
-    return {"agency": slug, "keywords": keyword, "sort": "PostingDate", "isDescendingSort": "true"}
-
-
-def _locality(jp: dict[str, Any]) -> Optional[str]:
-    loc = jp.get("jobLocation")
-    if isinstance(loc, list):
-        loc = loc[0] if loc else None
-    if isinstance(loc, dict) and isinstance(loc.get("address"), dict):
-        a = loc["address"]
-        return ", ".join(p for p in (a.get("addressLocality"), a.get("addressRegion")) if p)
-    return None
-
-
-def parse_page(html: str, *, page_url: str, employer: str, county: Optional[str]) -> list[dict[str, Any]]:
-    soup = make_soup(html)
-    out: list[dict[str, Any]] = []
-    for jp in extract_job_postings(soup):
-        op = make_opening(
-            source="neogov",
-            url=clean_text(jp.get("url")) or page_url,
-            employer=employer,
-            title=clean_text(jp.get("title")),
-            location=_locality(jp),
-            county=county,
-            schedule=" ".join(jp.get("employmentType") or []) if isinstance(jp.get("employmentType"), list)
-            else jp.get("employmentType"),
-            date_posted=jp.get("datePosted"),
-            deadline=jp.get("validThrough"),
-        )
-        if op:
-            out.append(op)
-    if out:
+    soup = make_soup(unwrap(html))
+    out: list[dict[str, Optional[str]]] = []
+    items = soup.select("li.job-item")
+    if items:
+        for item in items:
+            a = item.select_one("a.job-details-link, a.item-details-link")
+            if not a:
+                continue
+            org = item.select_one(".job-organization")
+            loc = item.select_one(".job-location")
+            out.append({
+                "title": clean_text(a.get_text()),
+                "url": urljoin(GJ_BASE, a.get("href") or ""),
+                "org": clean_text(org.get_text()) if org else None,
+                "location": clean_text(loc.get_text()) if loc else None,
+            })
         return out
-    for a in soup.select("a[href*='/jobs/']"):
-        op = make_opening(
-            source="neogov",
-            url=urljoin(page_url, a.get("href") or ""),
-            employer=employer,
-            title=clean_text(a.get_text()),
-            county=county,
-        )
-        if op:
-            out.append(op)
+    for a in soup.select("a.job-details-link, a.item-details-link"):
+        out.append({"title": clean_text(a.get_text()), "url": urljoin(GJ_BASE, a.get("href") or ""),
+                    "org": None, "location": None})
     return out
 
 
@@ -92,24 +87,31 @@ class NeogovScraper(BaseScraper):
         super().__init__(*args, **kwargs)
 
     def scrape(self) -> list[dict[str, Any]]:
+        seen: set[str] = set()
         out: list[dict[str, Any]] = []
-        kw_by_track = search_keywords()
-        for emp in employers_for_ats("neogov"):
-            county = emp.extra.get("county")
-            seen: set[str] = set()
-            keywords = list(emp.extra.get("keywords") or []) or sorted(
-                {k for t in emp.tracks for k in kw_by_track.get(t, [])}
-            )
-            for kw in keywords:
-                html = self.fetch_text(
-                    LIST_URL,
-                    params=list_params(emp.ats_id or "", kw),
-                    headers={"X-Requested-With": "XMLHttpRequest"},
-                )
-                url = search_url(emp.ats_id or "", kw)
-                for op in parse_page(html, page_url=url, employer=emp.name, county=county):
-                    if op["source_url"] not in seen:
-                        seen.add(op["source_url"])
-                        out.append(op)
-            logger.info("neogov/%s: %d matching postings", emp.ats_id, len(seen))
+        for location in LOCATIONS:
+            for kw in KEYWORDS:
+                for page in range(1, MAX_PAGES + 1):
+                    html = self.fetch_text(
+                        SEARCH_URL,
+                        params={"keyword": kw, "location": location, "isFiltered": "true", "page": page},
+                        headers={"X-Requested-With": "XMLHttpRequest",
+                                 "Accept": "application/json, text/html, */*"},
+                    )
+                    rows = parse_results(html)
+                    new = [r for r in rows if r["url"] and r["url"] not in seen]
+                    for r in new:
+                        seen.add(r["url"])
+                        op = make_opening(
+                            source=self.name,
+                            url=r["url"],
+                            employer=r["org"] or "",
+                            title=r["title"] or "",
+                            location=r["location"],
+                            raw={"search_location": location},
+                        )
+                        if op:
+                            out.append(op)
+                    if len(rows) < 10 or not new:
+                        break
         return out
