@@ -180,12 +180,27 @@ def _adzuna(params):
         {"id": "a1", "title": "<strong>Phlebotomist</strong> - Lynnwood",
          "company": {"display_name": "Quest Diagnostics"},
          "location": {"display_name": "Lynnwood, Snohomish County", "area": ["US", "Washington", "Snohomish County", "Lynnwood"]},
-         "redirect_url": "https://www.adzuna.com/land/ad/a1", "created": "2026-12-10T08:00:00Z",
+         "redirect_url": "https://www.adzuna.com/land/ad/a1?utm_source=SECRET", "created": "2026-12-10T08:00:00Z",
          "contract_time": "part_time"},
         {"id": "a2", "title": "Sales Associate", "company": {"display_name": "X"},
          "location": {"area": ["US", "Washington", "King County", "Seattle"]},
          "redirect_url": "https://www.adzuna.com/land/ad/a2"},
     ]}
+
+
+def test_adzuna_strips_tracking_params_holding_app_id():
+    from radar.scrapers.adzuna import clean_url
+
+    url = "https://www.adzuna.com/land/ad/6001?se=abc&utm_medium=api&utm_source=MYAPPID"
+    assert clean_url(url) == "https://www.adzuna.com/land/ad/6001?se=abc"
+
+
+def test_adzuna_area_depths():
+    from radar.scrapers.adzuna import split_area
+
+    assert split_area(["US", "Washington", "King County", "Seattle"]) == ("Seattle", "King", "WA")
+    assert split_area(["US", "Washington", "Sheridan Park"]) == ("Sheridan Park", None, "WA")
+    assert split_area(["US", "Washington", "Snohomish County"]) == (None, "Snohomish", "WA")
 
 
 def test_adzuna_paces_under_per_minute_cap():
@@ -207,6 +222,7 @@ def test_adzuna_maps_fields(tmp_path, monkeypatch):
     assert len(ops) == 1
     op = ops[0]
     assert op["position_title"] == "Phlebotomist - Lynnwood"  # highlight tags stripped
+    assert "SECRET" not in op["source_url"] and "SECRET" not in op["raw_json"]
     assert (op["city"], op["county"], op["state"]) == ("Lynnwood", "Snohomish", "WA")
     assert op["role_type"] == "part_time"
     assert sess.calls[0]["params"]["distance"] == 40  # 25 miles in km

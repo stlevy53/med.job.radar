@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+from typing import Any, Optional
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..employers import search_keywords
 from ._common import env, make_opening, search_areas
@@ -27,6 +28,34 @@ logger = logging.getLogger(__name__)
 
 API = "https://api.adzuna.com/v1/api/jobs/us/search/1"
 _TAG_RE = re.compile(r"<[^>]+>")
+
+
+def clean_url(url: str) -> str:
+    """Drop tracking params. Adzuna puts our app id in ``utm_source``; the
+    site is public, so it must never reach a stored ``source_url``."""
+
+    parts = urlsplit(url)
+    keep = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not k.lower().startswith("utm_")]
+    return urlunsplit(parts._replace(query=urlencode(keep)))
+
+
+def split_area(area: list[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    """``["US", "Washington", "King County", "Seattle"]`` -> (city, county, state).
+
+    Depth varies: some entries skip the county (``["US", "Washington",
+    "Sheridan Park"]``), so a level counts as the county only if it says so.
+    """
+
+    state = None
+    if len(area) > 1:
+        state = "WA" if area[1] == "Washington" else area[1]
+    county = city = None
+    for level in area[2:]:
+        if level.endswith(" County"):
+            county = level[: -len(" County")]
+        else:
+            city = level
+    return city, county, state
 
 
 def _queries() -> list[dict[str, str]]:
@@ -75,17 +104,11 @@ class AdzunaScraper(BaseScraper):
                     },
                 )
                 for job in data.get("results") or []:
-                    url = job.get("redirect_url")
+                    url = clean_url(job.get("redirect_url") or "")
                     if not url or url in seen:
                         continue
                     seen.add(url)
-                    loc = job.get("location") or {}
-                    area_parts = loc.get("area") or []  # ["US", "Washington", "King County", "Seattle"]
-                    county = area_parts[2].replace(" County", "") if len(area_parts) > 2 else None
-                    city = area_parts[3] if len(area_parts) > 3 else None
-                    state = "WA" if len(area_parts) > 1 and area_parts[1] == "Washington" else (
-                        area_parts[1] if len(area_parts) > 1 else None
-                    )
+                    city, county, state = split_area((job.get("location") or {}).get("area") or [])
                     op = make_opening(
                         source=self.name,
                         url=url,

@@ -52,7 +52,13 @@ class USAJobsScraper(BaseScraper):
                     },
                     headers=headers,
                 )
-                items = ((data.get("SearchResult") or {}).get("SearchResultItems")) or []
+                sr = data.get("SearchResult") or {}
+                items = sr.get("SearchResultItems") or []
+                logger.info(
+                    "usajobs: %r near %s -> %s total, titles: %s",
+                    kw, area.location, sr.get("SearchResultCountAll"),
+                    [(i.get("MatchedObjectDescriptor") or {}).get("PositionTitle") for i in items[:5]],
+                )
                 for item in items:
                     d = item.get("MatchedObjectDescriptor") or {}
                     url = d.get("PositionURI")
