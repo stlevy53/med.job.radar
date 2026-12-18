@@ -39,7 +39,7 @@ from radar.web.app import create_app  # noqa: E402
 
 SITE_DIR = REPO_ROOT / "site"
 STATIC_SRC = REPO_ROOT / "radar" / "web" / "static"
-STATIC_ASSETS = ("style.css", "app.js")
+STATIC_ASSETS = ("style.css", "app.js", "favicon.svg")
 
 
 def _relativize(html: str) -> str:
